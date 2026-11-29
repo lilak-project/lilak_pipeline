@@ -1,6 +1,6 @@
 // The drawing rules, on made-up tasks: npm run check
 import assert from 'node:assert/strict'
-import { spineThrough, projectTree, indexTasks, forwardPath, view, branches, differing, flowsOf, flowName, withFlows, tagsFor } from './graph.js'
+import { bundleRows, bundleName, spineThrough, projectTree, indexTasks, forwardPath, view, branches, differing, flowsOf, flowName, withFlows, tagsFor } from './graph.js'
 import { modulesLayout } from './rackLayout.js'
 
 let clock = 0
@@ -221,4 +221,25 @@ console.log('ok')
   assert.deepEqual(counts, { need: 5, none: 2, agent: 1, checked: 1, approved: 1, unknown: 1 })
   assert.equal(rows.find((r) => r.text.startsWith('Peak')).missing, true)
   assert.equal(rows.find((r) => r.text.startsWith('Job')).needs, false, 'a job ticket is not a number')
+}
+
+// A run of one recipe submitted close together folds into one row; lines, other recipes and gaps break it.
+{
+  const { listGraph } = await import('./graph.js')
+  const at = (min) => `20261129${String(10 + Math.floor(min / 60)).padStart(2, '0')}${String(min % 60).padStart(2, '0')}00`
+  const j = (id, min, extra = {}) => ({ id, inputs: [], state: 'queued', recipe: 'dedx', name: `skim run ${id}`, at: at(min), ...extra })
+  const list = [j('5', 9), j('4', 8), j('3', 7), j('2', 6), j('p', 5, { recipe: 'plot', name: 'plot' }), j('1', 1), j('0', 0), j('k', 200, { inputs: ['old'] }), j('x', 300), j('y', 301), j('z', 400)]
+  const g = listGraph(list)
+  const b = bundleRows(g.rows)
+  assert.deepEqual(b.map((x) => (x.items ? x.items.map((y) => y.t.id).join('') : x.t.id)), ['5432', 'p', '1', '0', 'k', 'x', 'y', 'z'],
+    'four in a row fold; two are too few; another recipe between breaks the run')
+  assert.equal(bundleName(b[0].items), 'skim run')
+  assert.equal(bundleName([{ t: { name: 'a', recipe: 'r' } }, { t: { name: 'b', recipe: 'r' } }]), 'r', 'nothing shared: the recipe')
+  const far = [j('a', 0), j('b', 10), j('c', 100), j('d', 110), j('e', 120)]
+  assert.deepEqual(bundleRows(far).map((x) => (x.items ? x.items.length : 1)), [1, 1, 3], 'more than 30 minutes apart starts a new run')
+  const kid = [j('a', 0), j('b', 1), j('c', 2, { inputs: ['a'] }), j('d', 3)]
+  const kg = listGraph(kid)
+  const kb = bundleRows(kg.rows)
+  assert.equal(kb.length, 1, 'jobs on a line fold with the rest')
+  assert.equal(kb[0].items.length, 4)
 }

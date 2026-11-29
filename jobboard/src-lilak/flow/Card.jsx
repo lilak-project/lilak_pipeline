@@ -15,7 +15,7 @@ export function TaskLine({ n, state, tag, name, focused, touch, actions, onInfo,
           title={tr(n.folded ? 'unfold' : 'fold')} onClick={() => actions.fold(n.id)}>{n.folded ? '+' : '−'}</button>
         : <span className="fb-ic-none" aria-hidden="true" />}
       {dot && <span className={`fb-lamp s-${state}`} aria-hidden="true" />}
-      <span className="fb-name" title={n.task.record?.title || name}>{n.task.recipe}</span>
+      <span className="fb-name" title={n.task.record?.title || name}>{n.task.name || n.task.recipe}</span>
       {tag && <span className="fb-tag">{tag}</span>}
       <Approval rec={n.task.record} id={n.id} />
       {n.folded && n.hidden > 0 && <span className="fb-n" title={tr('hidden', n.hidden)}>{n.hidden}</span>}

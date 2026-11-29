@@ -24,6 +24,8 @@ export function fromJobboard(r) {
     state: STATE[r.status] || 'queued',
     at: stamp(r),
     recipe: r.recipe || r.tool || r.title || '?',
+    // the recipe's label filled in (pull_stark), else the recipe
+    name: r.name || r.recipe || r.tool || r.title || '?',
     params: r.paramValues || {},
     run: r.run,
     record: r,

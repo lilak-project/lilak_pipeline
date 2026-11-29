@@ -434,3 +434,44 @@ export function listGraph(list, lanes = 6) {
   }
   return { rows, trunks: trunks.filter((x) => x.lane >= 0), more, outside }
 }
+
+/** Minutes from a task's `at` (YYYYMMDDHHMMSS). */
+const minutes = (at) => {
+  const m = String(at || '').match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/)
+  return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) / 60000 : NaN
+}
+
+/**
+ * The list's rows with runs of one recipe folded together: neighbours in the list, the same
+ * recipe, each submitted within `gap` minutes of the one beside it, at least `least` of them —
+ * jobs on a line (a parent or a child) too: folded, their lines show when the bundle opens.
+ * Display only — the jobs stay as they are.
+ * → [{ i, t }] for a row, [{ key, recipe, items: [{ i, t }] }] for a bundle.
+ */
+export function bundleRows(rows, { gap = 30, least = 3 } = {}) {
+  const out = []
+  let run = []
+  const flush = () => {
+    if (run.length >= least) out.push({ key: `${run[0].t.recipe}|${run[0].t.id}`, recipe: run[0].t.recipe, items: run })
+    else out.push(...run)
+    run = []
+  }
+  rows.forEach((t, i) => {
+    const last = run[run.length - 1]
+    if (last && (last.t.recipe !== t.recipe || !(Math.abs(minutes(last.t.at) - minutes(t.at)) <= gap))) flush()
+    run.push({ i, t })
+  })
+  flush()
+  return out
+}
+
+/** What a bundle is called: the words its jobs' names share ("skim run 1196", "skim run 1197" → "skim run"), else the recipe. */
+export function bundleName(items) {
+  const words = items.map(({ t }) => String(t.name || t.recipe || '').split(/\s+/))
+  const same = []
+  for (let k = 0; k < words[0].length; k++) {
+    if (words.every((w) => w[k] === words[0][k])) same.push(words[0][k])
+    else break
+  }
+  return same.length && same.length < words[0].length ? same.join(' ') : items[0].t.recipe
+}

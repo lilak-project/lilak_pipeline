@@ -3,33 +3,39 @@
  * then one of its sub-projects (or all of it), and its jobs below, numbered in the order they
  * were submitted (#1 the first) and listed newest first. A click opens the job on the right.
  * The list folds to a strip; open, its right edge is dragged to set its width (remembered).
+ * Many jobs of one recipe sent together fold into one row (bundleRows) that opens in place.
  */
 import { useRef, useState } from 'react'
 import { tr } from 'lilak-ui/i18n.jsx'
 import Select from 'lilak-ui/components/Select.jsx'
 import { projectWears } from 'racklist/tags.js'
-import { projectTree, listGraph } from './graph.js'
+import { projectTree, listGraph, bundleRows, bundleName } from './graph.js'
 import * as data from './data.js'
 
 const MIN = 220
+const STATES = ['done', 'running', 'queued', 'waiting', 'failed', 'stopped']
 const LANES = 6, LW = 8   // the lines' column: up to LANES lanes LW apart, as wide as the lanes this list uses
 
-/** One row's slice of the lines: each trunk passing it, its stub into the row, a dot where it meets. */
-function Lines({ i, trunks, rowOf, anchor, GW }) {
+/** One row's slice of the lines: each trunk passing it, its stub into the row, a dot where it meets.
+ *  A folded bundle is rows i..to drawn as one: a trunk that starts or ends among them starts or
+ *  ends at its middle, and one that touches any of them reaches into it. `through`: an open
+ *  bundle's head, above its first job — only the lines running down past it. */
+function Lines({ i, to = i, through = false, trunks, rowOf, anchor, GW }) {
   const a = rowOf.get(anchor)
   const cut = []
   let dot = false, hot = false
   for (const t of trunks) {
-    if (i < t.top || i > t.bot) continue
+    if (to < t.top || i > t.bot || (through && t.top >= i)) continue
     const x = GW - 6 - t.lane * LW
     const mine = t.parent === anchor
     const kid = !mine && t.kids.includes(anchor)
     const lo = Math.min(a ?? -1, rowOf.get(t.parent)), hi = Math.max(a ?? -1, rowOf.get(t.parent))
-    const dark = mine || (kid && i >= lo && i <= hi)
+    const dark = mine || (kid && to >= lo && i <= hi)
     const cls = dark ? 'on' : ''
-    cut.push(<line key={`v${t.parent}`} className={cls} x1={x} x2={x} y1={i === t.top ? '50%' : '0%'} y2={i === t.bot ? '50%' : '100%'} />)
-    if (t.members.has(i)) {
-      const stubDark = mine || (kid && (i === a || i === rowOf.get(t.parent)))
+    cut.push(<line key={`v${t.parent}`} className={cls} x1={x} x2={x} y1={t.top >= i ? '50%' : '0%'} y2={!through && t.bot <= to ? '50%' : '100%'} />)
+    const met = through ? [] : [...t.members].filter((m) => m >= i && m <= to)
+    if (met.length) {
+      const stubDark = mine || (kid && met.some((m) => m === a || m === rowOf.get(t.parent)))
       cut.push(<line key={`h${t.parent}`} className={stubDark ? 'on' : ''} x1={x} x2={GW} y1="50%" y2="50%" />)
       dot = true
       hot ||= stubDark
@@ -52,6 +58,7 @@ export function jobNumbers(project, tasks) {
 export default function JobList({ projects, project, tasks, anchor, stateOf, onChoose, onOpen, onManage, managing, onEvidence, evOpen }) {
   const [open, setOpen] = useState(data.listOpen)
   const [width, setWidth] = useState(data.listWidth)
+  const [unfolded, setUnfolded] = useState(() => new Set())
   const box = useRef(null)
   const tree = projectTree(projects || [])
   const parent = new Map(tree.map((x) => [x.p.id, x.parent]))
@@ -68,6 +75,55 @@ export default function JobList({ projects, project, tasks, anchor, stateOf, onC
   // only the lanes in use: no empty column when the list has few or no lines
   const GW = trunks.length ? Math.max(...trunks.map((t) => t.lane + 1)) * LW + 6 : 0
   const rowOf = new Map(rows.map((t, i) => [t.id, i]))
+  const shown = bundleRows(rows)
+  const lined = new Set(trunks.flatMap((t) => [...t.members]))
+  const flip = (key) => setUnfolded((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n })
+
+  // One job's row (inBundle: shown under its open bundle).
+  const row = (t, i, inBundle = false) => {
+    const state = stateOf(t.id) || t.state
+    return (
+      <div key={t.id} role="button" tabIndex={0} className={`fb-list-row${t.id === anchor ? ' on' : ''}${inBundle ? ' fb-list-in' : ''}`}
+        title={t.record?.goal || t.record?.title || undefined}
+        onClick={() => onOpen(t.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(t.id) } }}>
+        <span className="fb-list-no">{no.get(t.id)}</span>
+        {GW > 0 && <Lines i={i} trunks={trunks} rowOf={rowOf} anchor={anchor} GW={GW} />}
+        {/* the state is the name's colour: green done, red failed, blue running, grey waiting */}
+        <span className={`fb-list-name s-${state}`} title={tr(`state_${state}`)}>{t.name || t.recipe}</span>
+        {outside.get(t.id) > 0 && <span className="fb-list-off" title={tr('list_outside_hint', outside.get(t.id))}>{tr('list_outside', outside.get(t.id))}</span>}
+        {more.get(t.id) > 0 && <span className="fb-list-off" title={tr('list_more_hint', more.get(t.id))}>{tr('list_more', more.get(t.id))}</span>}
+        <span className="fb-list-at">{t.record?.date?.slice(5) || ''}</span>
+      </div>
+    )
+  }
+
+  // A bundle: one row with its jobs counted by state; open (or holding the chosen job), its jobs below.
+  const bundle = (x) => {
+    const open = unfolded.has(x.key) || x.items.some(({ t }) => t.id === anchor)
+    const count = new Map()
+    for (const { t } of x.items) { const s = stateOf(t.id) || t.state; count.set(s, (count.get(s) || 0) + 1) }
+    const nos = x.items.map(({ t }) => no.get(t.id))
+    // how many of its jobs are on a line (a parent or a child, here or outside): shown folded, drawn open
+    const tied = x.items.filter(({ t, i }) => lined.has(i) || outside.get(t.id) > 0 || more.get(t.id) > 0).length
+    const first = x.items[0].i, last = x.items[x.items.length - 1].i
+    const head = (
+      <div key={x.key} role="button" tabIndex={0} aria-expanded={open} className={`fb-list-row fb-list-bundle${open ? ' open' : ''}`}
+        title={tr('list_bundle_hint', x.items.length, x.recipe)}
+        onClick={() => flip(x.key)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(x.key) } }}>
+        <span className="fb-list-no">{open ? '▾' : '▸'}</span>
+        {GW > 0 && <Lines i={first} to={open ? first : last} through={open} trunks={trunks} rowOf={rowOf} anchor={anchor} GW={GW} />}
+        <span className="fb-list-name">{tr('list_bundle', bundleName(x.items), x.items.length)}</span>
+        {!open && tied > 0 && <span className="fb-list-off" title={tr('list_bundle_tied_hint', tied)}>{tr('list_bundle_tied', tied)}</span>}
+        <span className="fb-list-states">
+          {[...count].sort((a, b) => STATES.indexOf(a[0]) - STATES.indexOf(b[0])).map(([s, n]) => (
+            <span key={s} className={`s-${s}`}>{`${tr(`state_${s}`)} ${n}`}</span>
+          ))}
+        </span>
+        <span className="fb-list-at">{`#${Math.min(...nos)}–${Math.max(...nos)}`}</span>
+      </div>
+    )
+    return open ? [head, ...x.items.map(({ t, i }) => row(t, i, true))] : head
+  }
 
   const drag = (e) => {
     e.preventDefault()
@@ -110,21 +166,7 @@ export default function JobList({ projects, project, tasks, anchor, stateOf, onC
       )}
       <div className="fb-list-rows">
         {rows.length === 0 && <p className="fb-pick-hint">{projects ? tr('board_empty') : tr('loading')}</p>}
-        {rows.map((t, i) => {
-          const state = stateOf(t.id) || t.state
-          return (
-            <div key={t.id} role="button" tabIndex={0} className={`fb-list-row${t.id === anchor ? ' on' : ''}`} title={t.record?.goal || undefined}
-              onClick={() => onOpen(t.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(t.id) } }}>
-              <span className="fb-list-no">{no.get(t.id)}</span>
-              {GW > 0 && <Lines i={i} trunks={trunks} rowOf={rowOf} anchor={anchor} GW={GW} />}
-              {/* the state is the name's colour: green done, red failed, blue running, grey waiting */}
-              <span className={`fb-list-name s-${state}`} title={tr(`state_${state}`)}>{t.recipe}</span>
-              {outside.get(t.id) > 0 && <span className="fb-list-off" title={tr('list_outside_hint', outside.get(t.id))}>{tr('list_outside', outside.get(t.id))}</span>}
-              {more.get(t.id) > 0 && <span className="fb-list-off" title={tr('list_more_hint', more.get(t.id))}>{tr('list_more', more.get(t.id))}</span>}
-              <span className="fb-list-at">{t.record?.date?.slice(5) || ''}</span>
-            </div>
-          )
-        })}
+        {shown.map((x) => (x.items ? bundle(x) : row(x.t, x.i)))}
       </div>
       <div className="fb-list-grip" role="separator" aria-orientation="vertical" aria-label={tr('list_width')} onPointerDown={drag} />
     </section>

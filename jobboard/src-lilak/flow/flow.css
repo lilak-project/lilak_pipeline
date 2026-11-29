@@ -368,6 +368,13 @@ button.fb-card .fb-card-plate { padding-left: 8px; background: var(--rk-gut); co
 .fb-list-name.s-done { color: #2f9e44; } .fb-list-name.s-failed { color: #b91c1c; }
 .fb-list-name.s-running { color: #1d4ed8; } .fb-list-name.s-queued, .fb-list-name.s-waiting, .fb-list-name.s-stopped { color: var(--rk-dim); }
 .fb-list-row.on .fb-list-name { font-weight: 700; }
+/* a bundle of one recipe's jobs: its name, its jobs counted by state, its numbers; open, its jobs under it set in */
+.fb-list-bundle { background: var(--rk-hover); }
+.fb-list-bundle > .fb-list-name { flex: 0 1 auto; font-weight: 600; }
+.fb-list-states { flex: 1; min-width: 0; display: flex; gap: 6px; overflow: hidden; white-space: nowrap; font-size: var(--fs-small); }
+.fb-list-states > .s-done { color: #2f9e44; } .fb-list-states > .s-failed { color: #b91c1c; }
+.fb-list-states > .s-running { color: #1d4ed8; } .fb-list-states > .s-queued, .fb-list-states > .s-waiting, .fb-list-states > .s-stopped { color: var(--rk-dim); }
+.fb-list-in > .fb-list-no { box-shadow: inset 3px 0 0 var(--rk-edge); }
 /* Evidence: one line per link — the reference, its place, why — and a line to add one. */
 .fb-ev { border-bottom: 1px solid var(--rk-line); }
 .fb-ev-none { padding: 6px 10px; }

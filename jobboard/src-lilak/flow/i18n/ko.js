@@ -40,6 +40,8 @@ export default {
   pick_project: '프로젝트 보드', project_new: '새 프로젝트 이름', project_make: '만들기', project_bad: '프로젝트 이름은 띄어쓰기와 문장부호 없는 한 낱말이어야 합니다.', project_exists: '같은 이름의 프로젝트가 있습니다.',
   job_open: '이 잡의 정보 열기',
   flow_add: '+ 프로젝트', flow_remove: (p) => `${p}에서 빼기`, list_project: '프로젝트', list_sub: '서브 프로젝트', list_all_subs: (p) => `${p} 전체`, list_manage: '프로젝트 관리', list_fold: '리스트 접기', list_open: '리스트 펼치기', list_width: '리스트 너비',
+  list_bundle: (name, n) => `${name} ×${n}`, list_bundle_hint: (n, recipe) => `같은 recipe(${recipe})로 이어 낸 잡 ${n}개 — 눌러서 펼치기·접기`,
+  list_bundle_tied: (n) => `선 ${n}`, list_bundle_tied_hint: (n) => `이 묶음의 잡 ${n}개가 다른 잡과 선으로 이어져 있습니다 — 펼치면 보입니다`,
   list_outside: (n) => `목록 밖 ${n}`, list_outside_hint: (n) => `부모 잡 ${n}개가 이 목록에 없습니다(다른 프로젝트나 하위 프로젝트)`, list_more: (n) => `부모 +${n}`, list_more_hint: (n) => `자리가 없어 그리지 못한 부모 선 ${n}개`,
   pic_zoom: '누르면 크게 봅니다', zoom_out: '축소', zoom_reset: '원래 크기', zoom_in: '확대', board_wide: '넓게 보기', board_narrow: '좁게 보기',
   board_empty: '이 프로젝트의 태그를 단 잡이 없습니다.', pick_hint: '잡을 프로젝트에 넣거나 빼면, 입력으로 이어진 잡들도 함께 움직입니다.',

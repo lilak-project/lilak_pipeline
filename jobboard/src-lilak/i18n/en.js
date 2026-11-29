@@ -4,6 +4,7 @@ export default {
   jb_noun: "job",
   jb_tab_jobs: "jobs",
   jb_f_title: "title",
+  jb_f_name: "display name", jb_f_name_hint: "filled from the recipe's label template (e.g. skim run {run})",
   jb_f_date: "date",
   jb_f_time: "time",
   jb_f_status: "status",

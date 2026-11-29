@@ -7,6 +7,10 @@ there), JOBBOARD_PULL_LOCAL a local jobrun command (this Mac's, e.g.
 are overwritten here, and what people add in jobboard (note, tags, params)
 is left alone. `inputs` comes from the job when the job names parents (a `job`
 parameter); otherwise it is left to people too.
+
+A recipe may carry a display-name template, `"label": "skim run {run}"` (jobrun keeps
+it as it is and prints it with `recipes`): it becomes the job's `name`, what lists show
+before the title. The title stays jobrun's recipe-and-parameters line.
 """
 import copy
 import json
@@ -23,7 +27,26 @@ STATUS = {"queued": "대기", "running": "실행", "done": "성공", "failed": "
 JOB_ID = re.compile(r"^\d{8}-\d{6}-[0-9a-f]{6}$")
 
 
-def to_record(job, server):
+NAME_MAX = 120                             # a name longer than this is cut
+_FIELD = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
+
+
+def job_name(job, labels):
+    """The recipe's label with each {key} replaced by the job's parameter, or None.
+    Names only — no format spec ({run:>9999} would build a string as large as it asks); a
+    label with any other brace, or a key the job has no value for (one sent before the recipe
+    had it), names nothing and the title shows. It never stops the pull."""
+    tpl = (labels or {}).get(job["recipe"])
+    if not isinstance(tpl, str) or not tpl.strip():
+        return None
+    params = job.get("params") or {}
+    if any(k not in params for k in _FIELD.findall(tpl)) or "{" in _FIELD.sub("", tpl) or "}" in _FIELD.sub("", tpl):
+        return None
+    name = _FIELD.sub(lambda m: "" if params[m.group(1)] is None else str(params[m.group(1)]), tpl).strip()
+    return name[:NAME_MAX] or None
+
+
+def to_record(job, server, labels=None):
     parents = [v for v in job["params"].values() if isinstance(v, str) and JOB_ID.match(v)]
     # The name: the recipe, then each parameter as k=v — not the parents (the flow draws those), not one left empty.
     params = " ".join(f"{k}={v}" for k, v in job["params"].items() if v not in parents and v not in (None, ""))
@@ -40,18 +63,21 @@ def to_record(job, server):
         "command": " ".join(job.get("argv") or []),
         "outputSize": job.get("out_bytes"),  # bytes in the output folder once the job ended
     }
+    name = job_name(job, labels)
+    if name:
+        rec["name"] = name
     if parents:
         rec["inputs"] = [{"id": f"jobrun-{p}"} for p in parents]
     return rec
 
 
-def apply_jobs(doc, jobs, server):
+def apply_jobs(doc, jobs, server, labels=None):
     """Lay the jobs over doc["jobs"]. True if anything changed."""
     now = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
     have = {r.get("id"): r for r in doc["jobs"]}
     changed = False
     for job in jobs:
-        rec = to_record(job, server)
+        rec = to_record(job, server, labels)
         # Every job wears a tag of its own, job/<the id's last six hex>, beside whatever people tag it with.
         # ponytail: six random hex per job, unique until some 10^3–10^4 jobs; widen to the full id if two ever meet.
         tag = f"job/{job['id'].rsplit('-', 1)[-1]}"
@@ -85,13 +111,38 @@ def sources():
     return out
 
 
+RECIPES_EVERY = 300                       # s between asking a source for its recipes (labels change rarely)
+RECIPES_TIMEOUT = 15                      # s: a host that answers the list but not this costs a pull no more
+_LABELS: dict = {}                        # argv -> (asked at, {recipe: label})
+
+
+def recipe_labels(argv, now=None):
+    """{recipe: label template} from the same jobrun's `recipes`, asked once every RECIPES_EVERY.
+    A failed ask keeps the last labels and is not tried again until the next turn, so a slow or
+    absent host never adds to each 30 s pull."""
+    now = time.monotonic() if now is None else now
+    key = tuple(argv)
+    at, labels = _LABELS.get(key, (None, {}))
+    if at is not None and now - at < RECIPES_EVERY:
+        return labels
+    try:
+        done = subprocess.run([*argv[:-1], argv[-1].replace("list", "recipes")], capture_output=True, text=True,
+                              timeout=RECIPES_TIMEOUT, check=True)
+        labels = {k: r.get("label") for k, r in json.loads(done.stdout).items() if isinstance(r, dict) and r.get("label")}
+    except Exception as exc:                # the last labels stay; the jobs still come
+        print(f"[pull_stark] recipes: {exc!r}", flush=True)
+    _LABELS[key] = (now, labels)
+    return labels
+
+
 def pull_once(store, server, argv):
     done = subprocess.run(argv, capture_output=True, text=True, timeout=60, check=True)
     jobs = json.loads(done.stdout)
+    labels = recipe_labels(argv)
     with store.lock:
         cur = store.read()
         new = copy.deepcopy(cur)
-        if apply_jobs(new, jobs, server):
+        if apply_jobs(new, jobs, server, labels):
             store.write(new, "jobrun", replaces=cur)
 
 
@@ -143,4 +194,38 @@ if __name__ == "__main__":  # self-check: python3 pull_stark.py
     fresh["jobs"][0]["tags"] = ["job/abc123"]
     apply_jobs(fresh, [{**job, "id": "20261111-000000-abc123", "project": "AToM-X", "state": "done"}], "h")
     assert fresh["jobs"][0]["tags"] == ["job/abc123"], "taken off its board, it stays off"
+    # The recipe's label names the job; the title stays jobrun's line; goal/why/report are left alone.
+    run = {**job, "id": "20261129-100000-aaaaaa", "recipe": "spirit-hokusai-dedx", "params": {"run": 1196, "first": 0, "last": 66}}
+    lab = {"spirit-hokusai-dedx": "skim run {run}"}
+    assert to_record(run, "h", lab)["name"] == "skim run 1196"
+    assert to_record(run, "h", lab)["title"] == "spirit-hokusai-dedx run=1196 first=0 last=66"
+    assert "name" not in to_record(run, "h"), "no label, no name"
+    assert "name" not in to_record(run, "h", {"spirit-hokusai-dedx": "LG {sel}"}), "a key the job lacks: no half-filled name"
+    assert "name" not in to_record(run, "h", {"spirit-hokusai-dedx": "skim {run"}), "a broken template names nothing"
+    assert "name" not in to_record(run, "h", {"spirit-hokusai-dedx": "{run:>9999999999}"}), "no format spec: names only"
+    assert len(to_record({**run, "params": {"run": "x" * 500}}, "h", lab)["name"]) == NAME_MAX, "a long name is cut"
+    kept = {"jobs": []}
+    apply_jobs(kept, [run], "h")
+    kept["jobs"][0].update(goal="g", why="w", report="r")
+    assert apply_jobs(kept, [run], "h", lab)
+    assert (kept["jobs"][0]["name"], kept["jobs"][0]["goal"], kept["jobs"][0]["why"], kept["jobs"][0]["report"]) == ("skim run 1196", "g", "w", "r")
+    assert not apply_jobs(kept, [run], "h", lab)
+    # Recipes are asked once a turn; a failure keeps the last labels and waits for the next turn too.
+    asked = []
+    real_run = subprocess.run
+    def fake(cmd, **kw):
+        asked.append(cmd[-1])
+        if fail:
+            raise subprocess.TimeoutExpired(cmd, kw.get("timeout"))
+        return subprocess.CompletedProcess(cmd, 0, json.dumps({"r": {"label": "R {n}"}}), "")
+    subprocess.run, fail = fake, False
+    try:
+        argv = ["jobrun", "list"]
+        assert recipe_labels(argv, now=0) == {"r": "R {n}"} and asked == ["recipes"]
+        assert recipe_labels(argv, now=RECIPES_EVERY - 1) == {"r": "R {n}"} and len(asked) == 1, "not asked again within a turn"
+        fail = True
+        assert recipe_labels(argv, now=RECIPES_EVERY) == {"r": "R {n}"} and len(asked) == 2, "a failed ask keeps the last labels"
+        assert recipe_labels(argv, now=RECIPES_EVERY + 10) == {"r": "R {n}"} and len(asked) == 2, "and is not retried every pull"
+    finally:
+        subprocess.run = real_run
     print("ok")

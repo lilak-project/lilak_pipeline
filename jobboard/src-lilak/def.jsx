@@ -30,7 +30,7 @@ export default {
   name: 'jobboard', title: tr('jb_title'), unit: tr('jb_unit'), key: 'jb',
   item: {
     key: 'jobs', noun: tr('jb_noun'), allLabel: tr('jb_tab_jobs'), tabId: 'jobs',
-    label: (r) => r.title || tr('jb_noun'),
+    label: (r) => r.name || r.title || tr('jb_noun'),
     order: { k: 'date', dir: -1 },
     tie: () => (a, b) => stamp(b).localeCompare(stamp(a)),
     findHint: tr('jb_find_hint'),
@@ -52,7 +52,11 @@ export default {
     // What jobrun writes (pull_stark, every 30 s) is greyed out on a job that came from it:
     // an edit there would quietly be written back over. What people write stays open.
     fields: [
-      { k: 'title', label: tr('jb_f_title'), type: 'text', required: true, width: 420, disabled: fromJobrun, bulk: false, col: { w: 280, min: 120 }, tone: 'ink' },
+      { k: 'title', label: tr('jb_f_title'), type: 'text', required: true, width: 420, disabled: fromJobrun, bulk: false, col: { w: 280, min: 120 }, tone: 'ink',
+        // the recipe's label when it has one (pull_stark's `name`); the title line on hover
+        cell: (r) => (r.name ? <span title={r.title}>{r.name}</span> : r.title) },
+      // pull_stark's, from the recipe's `label`; a field so the find box reaches it
+      { k: 'name', label: tr('jb_f_name'), type: 'text', width: 260, hint: tr('jb_f_name_hint'), disabled: fromJobrun, bulk: false },
       { k: 'date', label: tr('jb_f_date'), type: 'date', disabled: fromJobrun, bulk: false, col: { w: 96, min: 80 }, tone: 'dim' },
       { k: 'time', label: tr('jb_f_time'), type: 'time', disabled: fromJobrun, bulk: false, col: { w: 60, min: 50, drop: 900 }, tone: 'dim' },
       { k: 'status', label: tr('jb_f_status'), type: 'select', options: STATUS, disabled: fromJobrun, bulk: false, col: { w: 64, min: 50 } },

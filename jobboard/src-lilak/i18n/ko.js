@@ -4,6 +4,7 @@ export default {
   jb_noun: "잡",
   jb_tab_jobs: "잡",
   jb_f_title: "제목",
+  jb_f_name: "표시 이름", jb_f_name_hint: "recipe의 label 틀로 채워짐 (예: skim run {run})",
   jb_f_date: "날짜",
   jb_f_time: "시각",
   jb_f_status: "상태",

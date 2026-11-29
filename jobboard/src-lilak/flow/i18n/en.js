@@ -40,6 +40,8 @@ export default {
   pick_project: 'Project board', project_new: 'New project name', project_make: 'Create', project_bad: 'A project name is one word, without spaces or punctuation.', project_exists: 'A project of that name exists.',
   job_open: 'Open this job',
   flow_add: '+ project', flow_remove: (p) => `Remove from ${p}`, list_project: 'Project', list_sub: 'Sub-project', list_all_subs: (p) => `All of ${p}`, list_manage: 'Projects', list_fold: 'Fold the list', list_open: 'Open the list', list_width: 'List width',
+  list_bundle: (name, n) => `${name} ×${n}`, list_bundle_hint: (n, recipe) => `${n} jobs of one recipe (${recipe}) sent together — click to open or fold`,
+  list_bundle_tied: (n) => `lines ${n}`, list_bundle_tied_hint: (n) => `${n} job${n > 1 ? 's' : ''} in this bundle ${n > 1 ? 'are' : 'is'} linked to other jobs — open it to see the lines`,
   list_outside: (n) => `${n} outside`, list_outside_hint: (n) => `${n} parent job${n > 1 ? 's' : ''} not in this list (another project or sub-project)`, list_more: (n) => `parents +${n}`, list_more_hint: (n) => `${n} more parent line${n > 1 ? 's' : ''} not drawn (no room)`,
   pic_zoom: 'Click to see it large', zoom_out: 'Zoom out', zoom_reset: 'Full size', zoom_in: 'Zoom in', board_wide: 'Widen', board_narrow: 'Narrow',
   board_empty: 'No job wears this project\'s tags.', pick_hint: 'Putting a job on a project, or taking it off, moves the jobs joined to it as inputs too.',
