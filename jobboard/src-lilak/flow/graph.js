@@ -311,44 +311,6 @@ export function flowsOf(tasks) {
 
 export const flowName = (f) => (f.tasks.length > 1 ? `${f.tasks[0].recipe} → ${f.tasks.at(-1).recipe}` : f.tasks[0].recipe)
 
-/** The whole flow of every job `keep` picks. */
-export const withFlows = (tasks, keep) => flowsOf(tasks).filter((f) => f.tasks.some(keep)).flatMap((f) => f.tasks)
-
-/** The tags that put a job on project `p`: all of them for an all-tags project, else the one that names only it. */
-export function tagsFor(p, projects) {
-  if (p.match === 'and') return p.tags
-  const key = (t) => String(t).toLowerCase()
-  const others = new Set(projects.filter((x) => x.id !== p.id).flatMap((x) => x.tags.map(key)))
-  return [p.tags.find((t) => key(t) === key(p.name)) || p.tags.find((t) => !others.has(key(t))) || p.tags[0]]
-}
-
-/** A project's own tag: the path that says where it sits (AToM-X/ihm is inside AToM-X) — the tag that is
- *  its name or ends in it, not just its first (KO-25-20 also wears ELARK); else its name. */
-export function ownTag(p) {
-  const n = String(p.name || '').toLowerCase()
-  return String((p.tags || []).find((t) => { const k = String(t).toLowerCase(); return k === n || k.endsWith(`/${n}`) }) || p.name || '')
-}
-
-/**
- * Projects as an outline: a sub-project (its tag inside another project's tag) under that one,
- * the nearest such parent winning. [{ p, depth, parent }], each parent before its children.
- */
-export function projectTree(projects) {
-  const key = (p) => ownTag(p).toLowerCase()
-  const parentOf = new Map(projects.map((p) => [p.id, projects
-    .filter((q) => q.id !== p.id && key(p).startsWith(`${key(q)}/`))
-    .sort((a, b) => key(b).length - key(a).length)[0] || null]))
-  const out = []
-  const add = (parent, depth) => {
-    for (const p of projects.filter((x) => (parentOf.get(x.id)?.id || null) === (parent?.id || null))) {
-      out.push({ p, depth, parent })
-      add(p, depth + 1)
-    }
-  }
-  add(null, 0)
-  return out
-}
-
 /** A short tag for each card: only the parameters its same-recipe neighbours differ in. */
 export function differing(nodes) {
   const byRecipe = new Map()
@@ -474,4 +436,9 @@ export function bundleName(items) {
     else break
   }
   return same.length && same.length < words[0].length ? same.join(' ') : items[0].t.recipe
+}
+
+/** {job id: its number}: #1 the first submitted, stable as new jobs come. */
+export function jobNumbers(tasks) {
+  return new Map([...(tasks || [])].sort((a, b) => String(a.at || '').localeCompare(String(b.at || ''))).map((t, i) => [t.id, i + 1]))
 }

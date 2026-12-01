@@ -18,21 +18,16 @@ import subprocess
 from fastapi import Body, Depends, FastAPI, HTTPException, Request, Response
 
 from lilak_portal_auth import signed_in
-from pull_stark import JOB_ID, pull_once, sources
+from pull_stark import JOB_ID, pull_once, pull_scope, share_place, sources
 
 
 def projects_place() -> str:
     """The project_manager project this jobboard's projects live in: its share set's (jobboard's
     set holds project_manager/research), else project_manager's main project."""
     root = Path(os.environ.get("PORTAL_DATA_ROOT", ""))
-    svc, proj = os.environ.get("PORTAL_SERVICE", "jobboard"), os.environ.get("PORTAL_PROJECT", "")
-    try:
-        for st in json.loads((root / "_portal" / "share_sets.json").read_text()).get("sets") or []:
-            m = st.get("members") or {}
-            if m.get(svc) == proj and m.get("project_manager"):
-                return m["project_manager"]
-    except (OSError, ValueError):
-        pass
+    place = share_place()
+    if place:
+        return place
     try:
         return json.loads((root / "project_manager" / "service.json").read_text()).get("entry_project") or ""
     except (OSError, ValueError):
@@ -159,6 +154,13 @@ def mount(app: FastAPI, store) -> None:
         except Exception:  # noqa: BLE001 — the next pull brings it
             pass
         return {"id": f"jobrun-{job_id}", "jobId": job_id, "server": server}
+
+    @app.get("/api/pull-scope")
+    def scope(me: dict = Depends(signed_in)) -> dict:
+        """Which projects' jobs this jobboard takes in (pull_stark.pull_scope), for its settings tab."""
+        with store.lock:
+            settings = store.read().get("settings") or {}
+        return pull_scope(settings)
 
     @app.get("/api/jobrun/{job_id}")
     def job(job_id: str, me: dict = Depends(signed_in)) -> dict:

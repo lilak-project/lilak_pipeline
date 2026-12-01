@@ -1,7 +1,7 @@
 /**
  * One job's information above the flow, in five tabs:
  *   history    the flow that led here: every earlier job, oldest first, then this one
- *   decision   why it ran: who had a hand in it, goal, reasoning, references
+ *   decision   why it ran: who had a hand in it, goal, background, references
  *   progress   how it ran: when, where, method and command, who, parameters, log end,
  *              and the record's own changes (made, each update: which fields, size ±)
  *   results    what came of it: summary/report, output files (pictures shown), used by

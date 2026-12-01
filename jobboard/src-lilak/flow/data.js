@@ -121,17 +121,6 @@ export function sendFocus(payload) {
 }
 
 
-/** A new project in project_manager, wearing a tag of its own. */
-/** `tag` is its place: its own name, or under a parent's tag for a sub-project (AToM-X/ihm). */
-export function createProject(name, tag = name) {
-  return fetch(`/pp/project_manager/${linkProject('project_manager')}/api/records`, {
-    method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ key: 'projects', record: { name, tags: [tag], match: 'or' } }),
-  }).then(json)
-}
-
-export const boardProject = () => load(projectKey('jb-flow', 'project'), '')
-export const saveBoardProject = (id) => save(projectKey('jb-flow', 'project'), id)
 export const listOpen = () => load(projectKey('jb-flow', 'listOpen'), true)
 export const saveListOpen = (v) => save(projectKey('jb-flow', 'listOpen'), v)
 export const listWidth = () => load(projectKey('jb-flow', 'listWidth'), 380)

@@ -142,44 +142,16 @@ button.fb-card .fb-card-plate { padding-left: 8px; background: var(--rk-gut); co
 .fb-split.wide .fb-canvas { margin: 0 auto; }
 .fb-bbar { flex: none; display: flex; align-items: center; height: var(--rk-row); padding-right: 4px; background: var(--rk-head);
   border-bottom: 1px solid var(--rk-edge); }
-.fb-bbar-name { flex: 0 1 auto; min-width: 0; height: 100%; display: flex; align-items: center; gap: 6px; padding: 0 10px; border: 0; background: none;
-  font: inherit; color: var(--rk-ink); cursor: pointer; }
-.fb-bbar-name:hover, .fb-bbar-name.on { background: var(--rk-hover); }
-.fb-bbar-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fb-bbar-mid { flex: 1; min-width: 8px; }
 /* widen / narrow: said in words, the full height of the bar */
 .fb-bbar-wide { flex: none; height: 100%; padding: 0 10px; border: 0; background: none; font: inherit; color: var(--rk-dim);
   white-space: nowrap; cursor: pointer; }
 .fb-bbar-wide:hover { background: var(--rk-hover); color: var(--rk-ink); }
 .fb-bbar-wide:disabled { color: var(--rk-faint, var(--rk-dim)); opacity: .45; cursor: default; background: none; }
-.fb-picker { flex: 1; min-height: 0; overflow: auto; background: var(--rk-panel); }
-.fb-pick { width: 100%; display: flex; align-items: center; gap: 12px; min-height: var(--rk-row); padding: 0 10px; border: 0; border-bottom: 1px solid var(--rk-line);
-  background: none; font: inherit; color: var(--rk-text); text-align: left; cursor: pointer; }
-.fb-pick:hover { background: var(--rk-hover); }
-.fb-pick.on { background: var(--rk-cite); color: var(--rk-cite-t); }
-.fb-pick-name { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fb-pick-tags { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--rk-dim); font-size: var(--fs-small); }
-.fb-pick-n { flex: none; color: var(--rk-dim); font-family: var(--rk-mono); }
-.fb-newproj { display: flex; gap: 6px; padding: 4px 10px; border-bottom: 1px solid var(--rk-line); }
-.fb-newproj input { flex: 1; min-width: 0; height: 24px; padding: 0 8px; border: 1px solid var(--rk-edge); background: var(--rk-panel); color: var(--rk-text); font: inherit; }
-.fb-flow { display: flex; align-items: center; gap: 6px; min-height: var(--rk-row); padding: 0 10px 0 28px; border-bottom: 1px solid var(--rk-line); }
-.fb-flow:hover { background: var(--rk-hover); }
-.fb-flow.on { background: var(--rk-cite); color: var(--rk-cite-t); }
-.fb-flow { cursor: pointer; }
-.fb-flow > .fb-pick-name { flex: 0 1 auto; min-width: 0; max-width: none; }
-.fb-flow > .fb-pick-tags { flex: 1; }
-.fb-flow-tickets { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
-.fb-flow-arrow { color: var(--rk-dim); }
-.fb-pick-open { flex: none; width: 10px; color: var(--rk-dim); }
 /* an open project's jobs, one a line */
-.fb-flow > .fb-state { flex: none; }
-.fb-ticket-btn { display: inline-flex; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
-.fb-ticket-btn:hover .fb-ticket-in, .fb-ticket-btn:focus-visible .fb-ticket-in { background: var(--rk-hover); }
-.fb-pick > .fb-pick-name, .fb-bbar-text { display: flex; align-items: center; }
-.fb-flow-proj { flex: none; }
-.fb-flow-proj button { padding: 0 2px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-.fb-flow-add { flex: none; max-width: 110px; height: 20px; font: inherit; font-size: var(--fs-small); color: var(--rk-dim); background: var(--rk-panel); border: 1px solid var(--rk-edge); }
 .fb-pick-hint { margin: 0; padding: 8px 10px; color: var(--rk-dim); font-size: var(--fs-small); }
+/* how many jobs this jobboard holds, at the head of the list */
+.fb-list-count { flex: none; padding: 0 8px; color: var(--rk-dim); font-size: var(--fs-small); white-space: nowrap; }
 .fb-info .fb-detail { margin: 0; border: 0; }
 .fb-chart { flex: none; max-width: 50%; min-width: 0; display: flex; flex-direction: column; overflow: hidden;
   border-right: 1px solid var(--rk-edge); transition: width .28s ease, max-width .28s ease; }
@@ -253,9 +225,6 @@ button.fb-card .fb-card-plate { padding-left: 8px; background: var(--rk-gut); co
 .fb-ap-range { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 4px 8px; font-size: var(--fs-small); }
 .fb-ap-param { display: inline-flex; align-items: center; gap: 3px; }
 .fb-ap-param input { width: 6em; font: inherit; }
-.fb-pick-sub { flex: none; width: 20px; height: 18px; padding: 0; border: 1px solid var(--rk-line); background: none; color: var(--rk-dim); cursor: pointer; visibility: hidden; }
-.fb-pick:hover .fb-pick-sub, .fb-pick-sub:focus-visible { visibility: visible; }
-.fb-newproj select { font: inherit; max-width: 12em; }
 .fb-verdicts { display: inline-flex; gap: 4px; align-self: flex-start; }
 .fb-verdicts .fb-verdict { background: none; cursor: pointer; font: inherit; font-size: var(--fs-small); opacity: .55; }
 .fb-verdicts .fb-verdict.on { opacity: 1; font-weight: 700; background: color-mix(in srgb, currentColor 12%, transparent); }
@@ -268,7 +237,6 @@ button.fb-card .fb-card-plate { padding-left: 8px; background: var(--rk-gut); co
 .fb-list-fold { flex: 1; border: 0; background: var(--rk-head); color: var(--rk-dim); font: inherit; cursor: pointer; }
 .fb-list-fold:hover { background: var(--rk-hover); color: var(--rk-ink); }
 /* the rack frame's own picker (rl-btn rl-pick, kit Select); here only its place in the bar */
-.fb-list-pick { flex: 0 1 auto; min-width: 0; max-width: 100%; margin-left: 6px; overflow: hidden; }
 .fb-bbar-wide.on { background: var(--rk-hover); color: var(--rk-ink); }
 .fb-list-rows { flex: 1; min-height: 0; overflow: auto; }
 .fb-list-row { display: flex; align-items: center; gap: 8px; min-height: var(--rk-row); padding: 0 10px 0 0; border-bottom: 1px solid var(--rk-line); color: var(--rk-text); cursor: pointer; }

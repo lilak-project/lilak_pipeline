@@ -1,6 +1,6 @@
 // The drawing rules, on made-up tasks: npm run check
 import assert from 'node:assert/strict'
-import { bundleRows, bundleName, spineThrough, projectTree, indexTasks, forwardPath, view, branches, differing, flowsOf, flowName, withFlows, tagsFor } from './graph.js'
+import { bundleRows, bundleName, spineThrough, indexTasks, forwardPath, view, branches, differing, flowsOf, flowName, jobNumbers } from './graph.js'
 import { modulesLayout } from './rackLayout.js'
 
 let clock = 0
@@ -126,24 +126,20 @@ assert.deepEqual(view(indexTasks([t('solo', ['gone'])]), 'solo').forward, ['solo
   assert.equal(differing([{ type: 'task', task: plot }]).get('jobrun-p'), '')
 }
 
-// Flows: joined jobs together, latest flow first; a project's board takes a flow whole.
+// Flows: joined jobs together, latest flow first.
 {
   const fl = flowsOf([t('o1'), t('o2', ['o1']), t('o3', ['o1']), t('alone'), t('dangling', ['gone'])])
   assert.deepEqual(fl.map((f) => f.tasks.length).sort(), [1, 1, 3])
   assert.equal(fl.find((f) => f.ids.has('o3')).id, 'o1')
   assert.equal(flowName(fl.find((f) => f.ids.has('o3'))), 'o1 → o3')
   assert.equal(flowsOf([t('l1', ['l2']), t('l2', ['l1'])]).length, 1, 'a loop ends')
-  assert.deepEqual(withFlows([t('p1'), t('p2', ['p1']), t('q')], (x) => x.id === 'p2').map((x) => x.id).sort(), ['p1', 'p2'])
 }
 
-// Assigning uses the tag that names only this project: ELARK would put the job on both.
+// One jobboard is one project: every job is numbered, the first submitted #1, whatever it is tagged.
 {
-  const ko = { id: 'k', name: 'KO-25-20', tags: ['ELARK', 'KO-25-20'], match: 'or' }
-  const st = { id: 's', name: 'STARK', tags: ['STARK', 'ELARK'], match: 'or' }
-  const u = { id: 'u', name: 'Other', tags: ['ELARK', 'mine'], match: 'or' }
-  assert.deepEqual(tagsFor(ko, [ko, st, u]), ['KO-25-20'])
-  assert.deepEqual(tagsFor(u, [ko, st, u]), ['mine'])
-  assert.deepEqual(tagsFor({ ...st, match: 'and' }, [st]), ['STARK', 'ELARK'])
+  const no = jobNumbers([{ id: 'c', at: '3' }, { id: 'a', at: '1', record: { tags: ['test'] } }, { id: 'b', at: '2', record: { tags: ['SpiRIT/lowgain'] } }])
+  assert.deepEqual([...no], [['a', 1], ['b', 2], ['c', 3]])
+  assert.equal(jobNumbers(null).size, 0)
 }
 
 console.log('ok')
@@ -164,16 +160,6 @@ console.log('ok')
   const undone = { record: { approvals: [{ at: '1', action: 'approve', by: '플랫폼 agent' }, { at: '2', action: 'revoke', by: '사람', undid: '플랫폼 agent' }] } }
   const rix = indexTasks([t('u', [], undone), t('v', ['u']), t('w', ['v'], ok('사람', '3')), t('x', ['w'])])
   assert.deepEqual(needsReview(rix), new Set(['v', 'x']))
-}
-
-// Sub-projects: a tag inside another project's tag sits under it, the nearest parent winning.
-{
-  const P = (id, tag) => ({ id, name: tag.split('/').pop(), tags: [tag] })
-  const tree = projectTree([P('x', 'AToM-X/ihm/scan'), P('a', 'AToM-X'), P('t', 'test'), P('i', 'AToM-X/ihm')])
-  assert.deepEqual(tree.map((r) => [r.p.id, r.depth, r.parent?.id || null]),
-    [['a', 0, null], ['i', 1, 'a'], ['x', 2, 'i'], ['t', 0, null]])
-  const ko = { id: 'k', name: 'KO-25-20', tags: ['ELARK', 'KO-25-20'] }
-  assert.deepEqual(projectTree([ko, P('e', 'ELARK')]).map((r) => [r.p.id, r.depth]), [['k', 0], ['e', 0]], 'its own tag, not its first')
 }
 
 // The dark line runs through the card looked at: up its first inputs, down to the board's last job.

@@ -1,15 +1,13 @@
 /**
- * The left side of the flow tab while the flow drawing is folded away: choose a project,
- * then one of its sub-projects (or all of it), and its jobs below, numbered in the order they
- * were submitted (#1 the first) and listed newest first. A click opens the job on the right.
+ * The left side of the flow tab while the flow drawing is folded away: every job of this
+ * jobboard (one jobboard is one project), numbered in the order they were submitted (#1 the
+ * first) and listed newest first. A click opens the job on the right.
  * The list folds to a strip; open, its right edge is dragged to set its width (remembered).
  * Many jobs of one recipe sent together fold into one row (bundleRows) that opens in place.
  */
 import { useRef, useState } from 'react'
 import { tr } from 'lilak-ui/i18n.jsx'
-import Select from 'lilak-ui/components/Select.jsx'
-import { projectWears } from 'racklist/tags.js'
-import { projectTree, listGraph, bundleRows, bundleName } from './graph.js'
+import { listGraph, bundleRows, bundleName, jobNumbers } from './graph.js'
 import * as data from './data.js'
 
 const MIN = 220
@@ -49,26 +47,15 @@ function Lines({ i, to = i, through = false, trunks, rowOf, anchor, GW }) {
   )
 }
 
-/** {job id: its number in the project}: #1 the first submitted, stable as new jobs come. */
-export function jobNumbers(project, tasks) {
-  const mine = project ? (tasks || []).filter((t) => projectWears(project, t.record?.tags)) : []
-  return new Map([...mine].sort((a, b) => String(a.at || '').localeCompare(String(b.at || ''))).map((t, i) => [t.id, i + 1]))
-}
-
-export default function JobList({ projects, project, tasks, anchor, stateOf, onChoose, onOpen, onManage, managing, onEvidence, evOpen }) {
+export default function JobList({ tasks, anchor, stateOf, onOpen, onEvidence, evOpen }) {
   const [open, setOpen] = useState(data.listOpen)
   const [width, setWidth] = useState(data.listWidth)
   const [unfolded, setUnfolded] = useState(() => new Set())
   const box = useRef(null)
-  const tree = projectTree(projects || [])
-  const parent = new Map(tree.map((x) => [x.p.id, x.parent]))
-  const rootOf = (p) => { let q = p; while (q && parent.get(q.id)) q = parent.get(q.id); return q }
-  const top = rootOf(project)
-  const subs = tree.filter((x) => x.depth > 0 && rootOf(x.p)?.id === top?.id)
   const fold = (v) => { setOpen(v); data.saveListOpen(v) }
 
   // Numbers follow submission (stable as new jobs come); the list shows the newest first.
-  const no = jobNumbers(project, tasks)
+  const no = jobNumbers(tasks)
   const listed = (tasks || []).filter((t) => no.has(t.id)).sort((a, b) => no.get(b.id) - no.get(a.id))
   // Lines from each parent to its children (inputs); a failed job's retry is moved beside it.
   const { rows, trunks, more, outside } = listGraph(listed, LANES)
@@ -147,25 +134,13 @@ export default function JobList({ projects, project, tasks, anchor, stateOf, onC
   return (
     <section className="fb-list" ref={box} style={{ width }} data-nofocus>
       <div className="fb-bbar">
-        <Select className="rl-btn rl-pick fb-list-pick" value={top?.id || ''} aria-label={tr('list_project')} onChange={(e) => onChoose(e.target.value)}>
-          {tree.filter((x) => x.depth === 0).map(({ p }) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </Select>
+        <span className="fb-list-count">{tr('list_count', listed.length)}</span>
         <div className="fb-bbar-mid" />
         <button type="button" className={`fb-bbar-wide${evOpen ? ' on' : ''}`} aria-pressed={evOpen} onClick={onEvidence} title={tr('evl_hint')}>{tr('evl_title')}</button>
-        <button type="button" className={`fb-bbar-wide${managing ? ' on' : ''}`} aria-pressed={managing} onClick={onManage}>{tr('list_manage')}</button>
         <button type="button" className="fb-bbar-wide" title={tr('list_fold')} aria-label={tr('list_fold')} onClick={() => fold(false)}>‹</button>
       </div>
-      {subs.length > 0 && (
-        <div className="fb-bbar">
-          <Select className="rl-btn rl-pick fb-list-pick" value={project?.id === top?.id ? '' : project?.id || ''} aria-label={tr('list_sub')}
-            onChange={(e) => onChoose(e.target.value || top.id)}>
-            <option value="">{tr('list_all_subs', top?.name || '')}</option>
-            {subs.map(({ p, depth }) => <option key={p.id} value={p.id}>{`${'  '.repeat(depth - 1)}${p.name}`}</option>)}
-          </Select>
-        </div>
-      )}
       <div className="fb-list-rows">
-        {rows.length === 0 && <p className="fb-pick-hint">{projects ? tr('board_empty') : tr('loading')}</p>}
+        {rows.length === 0 && <p className="fb-pick-hint">{tasks ? tr('no_tasks') : tr('loading')}</p>}
         {shown.map((x) => (x.items ? bundle(x) : row(x.t, x.i)))}
       </div>
       <div className="fb-list-grip" role="separator" aria-orientation="vertical" aria-label={tr('list_width')} onPointerDown={drag} />

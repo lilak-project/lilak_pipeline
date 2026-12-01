@@ -14,6 +14,7 @@ before the title. The title stays jobrun's recipe-and-parameters line.
 """
 import copy
 import json
+from pathlib import Path
 import os
 import re
 import subprocess
@@ -71,8 +72,12 @@ def to_record(job, server, labels=None):
     return rec
 
 
-def apply_jobs(doc, jobs, server, labels=None):
-    """Lay the jobs over doc["jobs"]. True if anything changed."""
+def apply_jobs(doc, jobs, server, labels=None, gone=(), take=None):
+    """Lay the jobs over doc["jobs"]. True if anything changed. `gone`: the ids of
+    jobs deleted from the board (the store's tombstones) — jobrun still lists them,
+    but a job someone deleted here stays deleted (brought back from the trash, it
+    is the store's again and no longer gone). `take(job)`: whether a job not yet on the
+    board comes in at all (pull_scope); None takes every one."""
     now = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
     have = {r.get("id"): r for r in doc["jobs"]}
     changed = False
@@ -82,6 +87,8 @@ def apply_jobs(doc, jobs, server, labels=None):
         # ponytail: six random hex per job, unique until some 10^3–10^4 jobs; widen to the full id if two ever meet.
         tag = f"job/{job['id'].rsplit('-', 1)[-1]}"
         old = have.get(rec["id"])
+        if old is None and (rec["id"] in gone or (take is not None and not take(job))):
+            continue
         if old is None:
             # The project it was submitted under (jobrun --project) puts it on that project's
             # board: projects are made wearing their own name. Only on arrival — taken off
@@ -135,6 +142,67 @@ def recipe_labels(argv, now=None):
     return labels
 
 
+# ── which jobs this jobboard takes ───────────────────────────────────────────
+# One jobboard per share set (2026-12-02): a jobboard project takes only jobs submitted under a
+# project of its set (jobrun --project, a project_manager tag path such as SpiRIT/lowgain). The
+# set's project_manager project says which; settings.pullProjects, when a manager has set it, says
+# instead. No set and no setting: it takes nothing new. Jobs already on the board stay and are kept
+# up to date.
+def share_place(root=None, svc=None, proj=None) -> str:
+    """The project_manager project in this jobboard's share set, or "" when it is in none."""
+    root = Path(root or os.environ.get("PORTAL_DATA_ROOT", ""))
+    svc = svc or os.environ.get("PORTAL_SERVICE", "jobboard")
+    proj = proj if proj is not None else os.environ.get("PORTAL_PROJECT", "")
+    try:
+        for st in json.loads((root / "_portal" / "share_sets.json").read_text()).get("sets") or []:
+            m = st.get("members") or {}
+            if m.get(svc) == proj and m.get("project_manager"):
+                return m["project_manager"]
+    except (OSError, ValueError):
+        pass
+    return ""
+
+
+def place_tags(place, root=None) -> list:
+    """Every tag the projects of project_manager/<place> wear (read from its store, one file a record)."""
+    if not place:
+        return []
+    d = Path(root or os.environ.get("PORTAL_DATA_ROOT", "")) / "project_manager" / "projects" / place / "data" / "projects"
+    tags = []
+    for f in sorted(d.glob("*.json")) if d.is_dir() else []:
+        if f.name.startswith("_"):
+            continue
+        try:
+            rec = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        tags += [t for t in (rec.get("tags") or []) if isinstance(t, str) and t]
+    return sorted(set(tags), key=str.lower)
+
+
+def pull_scope(settings, root=None, svc=None, proj=None) -> dict:
+    """{source: 'settings' | 'set' | 'none', place, tags}: the projects whose jobs come in."""
+    own = (settings or {}).get("pullProjects")
+    if isinstance(own, list):
+        return {"source": "settings", "place": "", "tags": [str(t) for t in own if str(t).strip()]}
+    place = share_place(root, svc, proj)
+    return {"source": "set" if place else "none", "place": place, "tags": place_tags(place, root)}
+
+
+def in_scope(project, tags) -> bool:
+    """A job's project inside one of the tags: the tag itself or below it (SpiRIT/lowgain is in SpiRIT)."""
+    p = str(project or "").strip().lower()
+    return bool(p) and any(p == t.lower() or p.startswith(t.lower() + "/") for t in tags)
+
+
+def deleted(store) -> set:
+    """The jobs deleted from this board: the store's tombstones (rackstore Document, _local.json "gone")."""
+    try:
+        return set((json.loads((store.dir / "_local.json").read_text()).get("gone") or {}).get("jobs") or {})
+    except (OSError, ValueError, AttributeError):
+        return set()
+
+
 def pull_once(store, server, argv):
     done = subprocess.run(argv, capture_output=True, text=True, timeout=60, check=True)
     jobs = json.loads(done.stdout)
@@ -142,7 +210,8 @@ def pull_once(store, server, argv):
     with store.lock:
         cur = store.read()
         new = copy.deepcopy(cur)
-        if apply_jobs(new, jobs, server, labels):
+        scope = pull_scope(cur.get("settings"))
+        if apply_jobs(new, jobs, server, labels, deleted(store), take=lambda job: in_scope(job.get("project"), scope["tags"])):
             store.write(new, "jobrun", replaces=cur)
 
 
@@ -194,6 +263,31 @@ if __name__ == "__main__":  # self-check: python3 pull_stark.py
     fresh["jobs"][0]["tags"] = ["job/abc123"]
     apply_jobs(fresh, [{**job, "id": "20261111-000000-abc123", "project": "AToM-X", "state": "done"}], "h")
     assert fresh["jobs"][0]["tags"] == ["job/abc123"], "taken off its board, it stays off"
+    # A job deleted from the board does not come back from jobrun's list; one still on it is updated.
+    kept = {"jobs": []}
+    assert not apply_jobs(kept, [{**job, "id": "x-gone"}], "h", gone={"jobrun-x-gone"}), "deleted here, it stays deleted"
+    assert apply_jobs(kept, [{**job, "id": "x-new"}], "h", gone={"jobrun-x-gone"}) and len(kept["jobs"]) == 1
+    # Only jobs of this jobboard's set come in; one already on the board is kept up to date whatever it is.
+    import tempfile
+    tmp = Path(tempfile.mkdtemp())
+    (tmp / "_portal").mkdir()
+    (tmp / "_portal" / "share_sets.json").write_text(json.dumps({"sets": [{"members": {"jobboard": "jb", "project_manager": "research"}}]}))
+    pdir = tmp / "project_manager" / "projects" / "research" / "data" / "projects"
+    pdir.mkdir(parents=True)
+    (pdir / "a.json").write_text(json.dumps({"name": "SpiRIT", "tags": ["SpiRIT"]}))
+    (pdir / "_order.json").write_text("[]")
+    sc = pull_scope({}, tmp, "jobboard", "jb")
+    assert (sc["source"], sc["place"], sc["tags"]) == ("set", "research", ["SpiRIT"])
+    assert pull_scope({}, tmp, "jobboard", "other")["source"] == "none" and not pull_scope({}, tmp, "jobboard", "other")["tags"]
+    assert pull_scope({"pullProjects": ["AToM-X"]}, tmp, "jobboard", "jb") == {"source": "settings", "place": "", "tags": ["AToM-X"]}
+    assert in_scope("SpiRIT/lowgain", ["SpiRIT"]) and in_scope("spirit", ["SpiRIT"])
+    assert not in_scope("SpiRITx", ["SpiRIT"]) and not in_scope("", ["SpiRIT"]) and not in_scope("AToM-X", [])
+    take = lambda j: in_scope(j.get("project"), sc["tags"])
+    board = {"jobs": []}
+    apply_jobs(board, [{**job, "id": "s1", "project": "SpiRIT/lowgain"}, {**job, "id": "t1", "project": "test"}, {**job, "id": "n1"}], "h", take=take)
+    assert [r["id"] for r in board["jobs"]] == ["jobrun-s1"], "only the set's jobs come in"
+    board["jobs"].append({**to_record({**job, "id": "old"}, "h"), "tags": []})
+    assert apply_jobs(board, [{**job, "id": "old", "state": "done"}], "h", take=take), "one already here is still updated"
     # The recipe's label names the job; the title stays jobrun's line; goal/why/report are left alone.
     run = {**job, "id": "20261129-100000-aaaaaa", "recipe": "spirit-hokusai-dedx", "params": {"run": 1196, "first": 0, "last": 66}}
     lab = {"spirit-hokusai-dedx": "skim run {run}"}

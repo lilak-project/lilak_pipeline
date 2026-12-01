@@ -17,21 +17,20 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { tr } from 'lilak-ui/i18n.jsx'
 import { PORTAL_PROJECT, PORTAL_SERVICE } from 'racklist/portal.js'
-import { loadProjects, forgetProjects, projectWears, tagWithin, tagNameOk, uniqueTags } from 'racklist/tags.js'
 import './strings.js'
-import { indexTasks, view as buildView, branches, differing, neighbour, flowsOf, withFlows, tagsFor, ownTag, spineThrough } from './graph.js'
+import { indexTasks, view as buildView, branches, differing, neighbour, spineThrough, jobNumbers } from './graph.js'
 import { modulesLayout } from './rackLayout.js'
 import * as data from './data.js'
 import Modules from './Modules.jsx'
-import JobList, { jobNumbers } from './JobList.jsx'
+import JobList from './JobList.jsx'
 import EvidenceLog from './EvidenceLog.jsx'
 import Detail, { TABS } from './Detail.jsx'
 import Bar from './Bar.jsx'
-import { BoardBar, BoardLabel, ProjectPicker } from './BoardBar.jsx'
+import { BoardBar } from './BoardBar.jsx'
 import { FocusContext, nameOf } from './focus.js'
 import { agentTainted, approvalOf, needsReview, upstream, TaintContext } from './approval.js'
 
-// The flow drawing is folded away for now; the tab's left side is the project's job list. true brings the drawing back.
+// The flow drawing is folded away for now; the tab's left side is the job list. true brings the drawing back.
 const FLOW = false
 
 const coarse = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches
@@ -63,9 +62,6 @@ export default function App({ api }) {
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [note, setNote] = useState(null)
   const [touch] = useState(coarse)
-  const [projects, setProjects] = useState(null) // project_manager's; null until they have come
-  const [projectId, setProjectId] = useState(data.boardProject) // whose board this is: a project's id, or flow:<id>
-  const [picking, setPicking] = useState(false)
   const [evLog, setEvLog] = useState(false)   // the right side shows the evidence places' log (EvidenceLog.jsx)
   const [wide, setWide] = useState(false)
   const [root, setRoot] = useState(null) // the job the board is drawn from; choosing a card already on it leaves it
@@ -83,7 +79,6 @@ export default function App({ api }) {
     const t = setInterval(pull, 30000)
     return () => { alive = false; clearInterval(t) }
   }, [])
-  useEffect(() => { loadProjects().then(setProjects) }, [])
   const refreshOwn = useCallback(() => data.loadOwn().then(setOwn).catch(() => {}), [])
   useEffect(() => { refreshOwn() }, [refreshOwn])
   useEffect(() => {
@@ -104,19 +99,9 @@ export default function App({ api }) {
 
   const flash = useCallback((text) => { setNote(text); setTimeout(() => setNote((n) => (n === text ? null : n)), 5000) }, [])
 
-  // This board's jobs: a project's flows, or one flow. A remembered project draws nothing until the list has come, so every job never flashes by.
-  const flows = useMemo(() => flowsOf(live || []), [live])
-  // Every job is a project's: no project chosen (or one since deleted) is the first project's board.
-  const isFlow = projectId.startsWith('flow:')
-  const flowPick = isFlow ? flows.find((f) => `flow:${f.id}` === projectId) || null : null
-  const project = projects?.find((p) => p.id === projectId) || (flowPick ? null : projects?.[0]) || null
-  const onBoard = useCallback((list) => {
-    if (!list) return list
-    if (flowPick) return list.filter((t) => flowPick.ids.has(t.id))
-    return project ? withFlows(list, (t) => projectWears(project, t.record?.tags)) : []
-  }, [flowPick, project])
-  const boardLive = useMemo(() => onBoard(live), [onBoard, live])
-  const boardFrozen = useMemo(() => onBoard(frozen), [onBoard, frozen])
+  // One jobboard is one project (a share set has its own, 2026-12-02): the board is every job in it.
+  const boardLive = live
+  const boardFrozen = frozen
   const ix = useMemo(() => indexTasks(boardFrozen || []), [boardFrozen])
   // Over every job as it is now (the board itself may be frozen), so an approval shows at once.
   const liveIx = useMemo(() => indexTasks(live || []), [live])
@@ -138,8 +123,6 @@ export default function App({ api }) {
   // Left to right: as many cards in a column as the tab is tall, as many columns back as the tab is wide.
   // Narrow, the board is one card wide and scrolls; wide, it takes the tab and folds nothing.
   const maxUp = size.w ? Math.max(2, Math.floor(size.w / (dims.w + dims.gap)) - 1) : Infinity
-  // Wide and the project list never meet: the list needs the right side, so opening it
-  // narrows the board and widening closes it — the state is always what is drawn.
   const wideNow = wide
   // How far the wide board is zoomed out (1 = cards at full size); narrow is always full size.
   const [zoom, setZoom] = useState(1)
@@ -353,76 +336,22 @@ export default function App({ api }) {
   const fits = !!L && L.height + 28 + 26 <= size.h // padding, and the line above the board
   const viewProps = { v, L, dims, anchor, stateOf, tags, touch, actions, onInfo: openDetail, popover, setPopover,
     branchesOf: (id) => branches(ix, id, shown), pins, me: own.me, name }
-  const chooseProject = (id) => {
-    setProjectId(id)
-    data.saveBoardProject(id)
-    setFocus({ kind: 'board' })
-    setPopover(null)
-    setExpanded(new Set())
-    if (live) setFrozen(live)
-    go({ t: '' }, true)
-  }
-  // A job from the project board: its information, on a board that has it (its flow's, if this one does not).
-  const openJob = (id) => {
-    if (!ix.byId.has(id)) {
-      const f = flows.find((x) => x.ids.has(id))
-      if (f) { setProjectId(`flow:${f.id}`); data.saveBoardProject(`flow:${f.id}`) }
-      setExpanded(new Set())
-      if (live) setFrozen(live)
-    }
-    setPicking(false)
-    setPopover(null)
-    setFocus({ kind: 'task', id })
-    go({ t: id }, true)
-  }
-  const createProject = async (raw, underId = '') => {
-    const name = raw.trim()
-    if (!name) return false
-    // One word, as project_manager requires, and fit to be its tag.
-    if (/[\s#+.,;:!?()[\]{}'"]/.test(name) || !tagNameOk(name)) { flash(tr('project_bad')); return false }
-    if ((projects || []).some((p) => p.name.toLowerCase() === name.toLowerCase())) { flash(tr('project_exists')); return false }
-    try {
-      // A sub-project wears its parent's tag path and its own name: AToM-X/ihm. The name alone stays
-      // its name (a project_manager folder is named after it), so names stay unique across levels.
-      const parent = underId && (projects || []).find((p) => p.id === underId)
-      await data.createProject(name, parent ? `${ownTag(parent)}/${name}` : name)
-      forgetProjects()
-      setProjects(await loadProjects())
-      return true
-    } catch { flash(tr('save_failed')); return false }
-  }
-  // A flow is on a project when its jobs wear the project's tag: tag them all, or take the tag off them all.
-  const setFlowProject = async (flow, p, on) => {
-    try {
-      await Promise.all(flow.tasks.map((t) => {
-        const tags = t.record?.tags || []
-        const next = on ? uniqueTags([...tags, ...tagsFor(p, projects)]) : tags.filter((x) => !p.tags.some((k) => tagWithin(x, k)))
-        return next.length === tags.length ? null : data.putRecord('jobs', { id: t.id, tags: next }, true)
-      }))
-      const tasks = await data.loadTasks()
-      setLive(tasks)
-      setFrozen(tasks)
-    } catch { flash(tr('save_failed')) }
-  }
-  const empty = live === null && sync.ok ? tr('loading') : !sync.ok ? tr('st_sync') : project ? tr('board_empty') : tr('no_tasks')
+  const empty = live === null && sync.ok ? tr('loading') : !sync.ok ? tr('st_sync') : tr('no_tasks')
   const body = (
     <div className={`fb-split${wideNow ? ' wide' : ''}`}>
       {/* narrow: one card wide (the flow scrolls past it), with the padding and the border; wide: the whole tab */}
-      {!FLOW && <JobList projects={projects} project={project} tasks={live} anchor={anchor} stateOf={stateOf}
-        onChoose={chooseProject} managing={picking} onManage={() => { setEvLog(false); setPicking(!picking) }}
-        evOpen={evLog} onEvidence={() => { setPicking(false); setEvLog(!evLog) }}
-        onOpen={(id) => { if (live && !ix.byId.has(id)) setFrozen(live); setPicking(false); setEvLog(false); setFocus({ kind: 'task', id }); go({ t: id }, true) }} />}
+      {!FLOW && <JobList tasks={live} anchor={anchor} stateOf={stateOf}
+        evOpen={evLog} onEvidence={() => setEvLog(!evLog)}
+        onOpen={(id) => { if (live && !ix.byId.has(id)) setFrozen(live); setEvLog(false); setFocus({ kind: 'task', id }); go({ t: id }, true) }} />}
       {FLOW && <section className="fb-chart" style={{ width: wideNow ? '100%' : dims.w + 28 + (fits ? 2 : 18) }}>
-        <BoardBar label={<BoardLabel project={project} flow={flowPick} />} picking={picking} onPick={() => { setWide(false); setPicking(true) }}
-          wide={wide} onWide={() => { setPicking(false); setWide(!wide) }} zoom={zoom} onZoom={setZoom} />
+        <BoardBar wide={wide} onWide={() => setWide(!wide)} zoom={zoom} onZoom={setZoom} />
         {L ? <Modules {...viewProps} zoom={wideNow ? zoom : 1} onZoom={wideNow ? setZoom : null} /> : <div className="fb-empty">{empty}</div>}
       </section>}
       {(!wideNow || !FLOW) && (
         <section className="fb-info">
           {evLog ? <EvidenceLog log={own.evidenceLog || []} jobs={live || []} onPromote={actions.promoteEvidence} />
-            : picking ? <ProjectPicker projects={projects} current={flowPick ? projectId : project?.id || ''} tasks={live || []} flows={flows} onChoose={chooseProject} onCreate={createProject} onAssign={setFlowProject} onOpen={openJob} />
             : anchor && <Detail task={liveById.get(anchor) || ix.byId.get(anchor)} ix={ix} tab={nav.tab} setTab={(tab) => go({ tab }, false)}
-              name={name} stateOf={stateOf} evaluations={own.evaluations.filter((x) => x.task === anchor)} mine={mine} actions={actions} allJobs={live || []} evidenceLog={own.evidenceLog || []} no={jobNumbers(project, live).get(anchor)} tainted={taint.has(anchor)} review={review.has(anchor)} toConfirm={toConfirm} />}
+              name={name} stateOf={stateOf} evaluations={own.evaluations.filter((x) => x.task === anchor)} mine={mine} actions={actions} allJobs={live || []} evidenceLog={own.evidenceLog || []} no={jobNumbers(live).get(anchor)} tainted={taint.has(anchor)} review={review.has(anchor)} toConfirm={toConfirm} />}
         </section>
       )}
     </div>
