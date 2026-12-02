@@ -1,8 +1,8 @@
 """Copy jobrun job lists into jobboard, every INTERVAL seconds.
 
 Two sources, each on only when its variable is set (the manifest's start.env):
-JOBBOARD_PULL_SSH names an SSH host (the analysis server, `jobrun/jobrun.py list`
-there), JOBBOARD_PULL_LOCAL a local jobrun command (this Mac's, e.g.
+JOBBOARD_PULL_SSH names SSH hosts, separated by spaces or commas (analysis servers:
+STARK, stellarpiece; `jobrun/jobrun.py list` in each one's home), JOBBOARD_PULL_LOCAL a local jobrun command (this Mac's, e.g.
 ~/Research/jobrun_local/jobrun). The job DBs stay the original: fields from them
 are overwritten here, and what people add in jobboard (note, tags, params)
 is left alone. `inputs` comes from the job when the job names parents (a `job`
@@ -109,10 +109,10 @@ def apply_jobs(doc, jobs, server, labels=None, gone=(), take=None):
 def sources():
     """(server name, argv that prints the job list) for each source that is on."""
     out = []
-    if os.environ.get("JOBBOARD_PULL_SSH"):
-        host = os.environ["JOBBOARD_PULL_SSH"]
-        out.append((host, ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", host,
-                           "python3 jobrun/jobrun.py list"]))
+    for host in re.split(r"[\s,]+", os.environ.get("JOBBOARD_PULL_SSH", "").strip()):
+        if host:
+            out.append((host, ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", host,
+                               "python3 jobrun/jobrun.py list"]))
     if os.environ.get("JOBBOARD_PULL_LOCAL"):
         out.append(("local", [os.path.expanduser(os.environ["JOBBOARD_PULL_LOCAL"]), "list"]))
     return out
@@ -322,4 +322,8 @@ if __name__ == "__main__":  # self-check: python3 pull_stark.py
         assert recipe_labels(argv, now=RECIPES_EVERY + 10) == {"r": "R {n}"} and len(asked) == 2, "and is not retried every pull"
     finally:
         subprocess.run = real_run
+    # Several SSH hosts, each its own source.
+    os.environ.update(JOBBOARD_PULL_SSH="stark-zt, stellarpiece-zt", JOBBOARD_PULL_LOCAL="")
+    assert [s for s, _ in sources()] == ["stark-zt", "stellarpiece-zt"]
+    assert sources()[1][1][-2:] == ["stellarpiece-zt", "python3 jobrun/jobrun.py list"]
     print("ok")
