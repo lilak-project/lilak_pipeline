@@ -26,7 +26,7 @@
   "autostart": [
     "jobboard"
   ],
-  "icon": "binary",
+  "icon": "list-checks",
   "color": "#334155",
   "open": "panel"
 }
