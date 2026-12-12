@@ -48,4 +48,4 @@ export function jobFigures(body, hash) {
 
 /** What a note writes to show one of this job's output files without copying it: `![](address)`. */
 export const jobFileMarkdown = (base, jobId, name) =>
-  `![${name}](${base}/api/jobrun/${encodeURIComponent(jobId)}/file/${encodeURIComponent(name)})`
+  `![${name.replace(/[[\]()\\]/g, '\\$&')}](${base}/api/jobrun/${encodeURIComponent(jobId)}/file/${encodeURIComponent(name).replace(/[()]/g, (c) => (c === '(' ? '%28' : '%29'))})`

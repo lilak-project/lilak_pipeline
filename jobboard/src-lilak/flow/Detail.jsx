@@ -233,9 +233,12 @@ function tipIfCut(e) {
 // A job's file shown in a note without copying it: the line a note writes, `![](its address here)`.
 const copyMd = (jobId, name) => navigator.clipboard?.writeText(jobFileMarkdown(PORTAL_BASE, jobId, name)).catch(() => {})
 
-// download: saved under its own name; otherwise opened in a new tab.
+// download: saved under its own name; otherwise opened in a new tab — only if the server serves it
+// in place (a picture, pdf, text). Anything else (an .html, an .svg) would run at the portal's
+// address from a blob: URL, so it is saved instead.
 const openFile = async (jobId, name, download = false) => {
   const u = await fileUrl(jobId, name)
+  if (!download) download = (await (await fetch(u)).blob()).type === 'application/octet-stream'
   const a = Object.assign(document.createElement('a'), download ? { href: u, download: name } : { href: u, target: '_blank', rel: 'noopener' })
   a.click()
   setTimeout(() => URL.revokeObjectURL(u), 60000)

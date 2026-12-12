@@ -8,7 +8,6 @@ pull_stark reads (JOBBOARD_PULL_SSH, JOBBOARD_PULL_LOCAL) answer here. A file is
 served only if jobrun lists it in that job's output folder.
 """
 import json
-import mimetypes
 import os
 import urllib.request
 from pathlib import Path
@@ -18,6 +17,7 @@ import subprocess
 from fastapi import Body, Depends, FastAPI, HTTPException, Request, Response
 
 from lilak_portal_auth import signed_in
+from rackstore.store import INLINE_TYPES, _LOCKED
 from pull_stark import JOB_ID, pull_once, pull_scope, share_place, sources
 
 
@@ -181,7 +181,22 @@ def mount(app: FastAPI, store) -> None:
             body = subprocess.run(cmd, capture_output=True, timeout=60, check=True).stdout
         except (subprocess.SubprocessError, OSError) as exc:
             raise HTTPException(502, f"read: {exc}") from None
-        return Response(body, media_type=mimetypes.guess_type(name)[0] or "application/octet-stream")
+        return file_response(body, name)
+
+
+def file_response(body: bytes, name: str) -> Response:
+    """A job's file at the portal's address, by rackstore.serve_file's rule: only kinds that
+    cannot carry a script are shown in place (a job may write report.html or a scripted .svg);
+    the rest comes as a sandboxed download."""
+    kind = INLINE_TYPES.get(Path(name).suffix.lower())
+    headers = {"X-Content-Type-Options": "nosniff"}
+    if kind:
+        if kind != "application/pdf":   # the browser's PDF viewer would be stopped by a CSP
+            headers["Content-Security-Policy"] = _LOCKED
+        return Response(body, media_type=kind, headers=headers)
+    headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
+    headers["Content-Disposition"] = "attachment"
+    return Response(body, media_type="application/octet-stream", headers=headers)
 
 
 if __name__ == "__main__":  # self-check: python jobrun_api.py (with lilak_portal_auth on the path)
@@ -194,4 +209,10 @@ if __name__ == "__main__":  # self-check: python jobrun_api.py (with lilak_porta
         raise AssertionError("an unknown project passed")
     except ValueError as exc:
         assert "AToM-X/ihm" in str(exc)
+    for bad in ("report.html", "plot.SVG", "x.js", "noext"):
+        r = file_response(b"<script>alert(1)</script>", bad)
+        assert r.media_type == "application/octet-stream" and r.headers["content-disposition"] == "attachment", bad
+        assert "sandbox" in r.headers["content-security-policy"] and r.headers["x-content-type-options"] == "nosniff"
+    r = file_response(b"png", "fig_01.PNG")
+    assert r.media_type == "image/png" and "content-disposition" not in r.headers and r.headers["content-security-policy"] == _LOCKED
     print("ok")

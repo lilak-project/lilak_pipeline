@@ -23,4 +23,5 @@ assert.deepEqual(jobFigures(body, '326bbd').map((f) => [f.n, f.name]), [[2, 'uv_
 assert.deepEqual(jobFigures(body, 'd11e19').map((f) => f.name), ['d11.png'])                  // the tag on the embed's own line
 assert.equal(jobFigures(body, 'abcdef').length, 0)
 assert.equal(jobFileMarkdown('/pp/jobboard/spirit', '20261212-1-ab', 'a b.png'), '![a b.png](/pp/jobboard/spirit/api/jobrun/20261212-1-ab/file/a%20b.png)')
+assert.equal(jobFileMarkdown('', 'j', 'a](x).png'), '![a\\]\\(x\\).png](/api/jobrun/j/file/a%5D%28x%29.png)')   // the name cannot end the alt
 console.log('note links ok')
