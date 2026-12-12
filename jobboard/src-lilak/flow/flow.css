@@ -242,6 +242,8 @@ button.fb-card .fb-card-plate { padding-left: 8px; background: var(--rk-gut); co
 .fb-list-row { display: flex; align-items: center; gap: 8px; min-height: var(--rk-row); padding: 0 10px 0 0; border-bottom: 1px solid var(--rk-line); color: var(--rk-text); cursor: pointer; }
 .fb-list-row:hover { background: var(--rk-hover); }
 .fb-list-row.on { background: var(--rk-cite); color: var(--rk-cite-t); }
+.fb-list-hash { flex: none; align-self: center; width: 62px; padding-left: 6px; font-family: var(--font-mono); font-size: 11px; color: var(--rk-ink-dim, var(--dock-text-secondary)); }
+.fb-detail-hash { flex: none; font-family: var(--font-mono); color: var(--rk-ink-dim, var(--dock-text-secondary)); }
 .fb-list-no { flex: none; align-self: stretch; display: flex; align-items: center; justify-content: flex-end; width: 38px; padding-right: 6px;
   background: var(--rk-gut); border-right: 1px solid var(--rk-line); color: var(--rk-dim); font-family: var(--rk-mono); }
 .fb-list-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -258,7 +260,7 @@ button.fb-card .fb-card-plate { padding-left: 8px; background: var(--rk-gut); co
 /* the lines between a job and its parents, git-graph style: faint, the chosen job's own dark */
 .fb-list-row { gap: 0; }
 .fb-list-row > .fb-list-name { margin-left: 4px; }
-.fb-list-row > :not(.fb-list-no):not(.fb-list-lines):not(.fb-list-name) { margin-left: 8px; }
+.fb-list-row > :not(.fb-list-no):not(.fb-list-hash):not(.fb-list-lines):not(.fb-list-name) { margin-left: 8px; }
 .fb-list-lines { flex: none; align-self: stretch; height: var(--rk-row); overflow: visible; }
 .fb-list-lines line { stroke: var(--rk-edge); stroke-width: 1.5; }
 .fb-list-lines circle { fill: var(--rk-edge); }
@@ -267,6 +269,7 @@ button.fb-card .fb-card-plate { padding-left: 8px; background: var(--rk-gut); co
 
 /* a result picture, full size: the browser's own dialog (backdrop, Esc); any click closes it */
 .fb-bigpic { max-width: 96vw; max-height: 96vh; padding: 8px; border: 1px solid var(--rk-edge); background: var(--rk-panel); cursor: zoom-out; }
+.fb-bigpic:focus { outline: none; }
 .fb-bigpic::backdrop { background: rgb(0 0 0 / .6); }
 .fb-bigpic img { display: block; max-width: calc(96vw - 18px); max-height: calc(96vh - 48px); margin: 0 auto; object-fit: contain; }
 .fb-bigpic-name { padding-top: 6px; color: var(--rk-dim); font-size: var(--fs-small); text-align: center; }
@@ -375,3 +378,8 @@ button.fb-card .fb-card-plate { padding-left: 8px; background: var(--rk-gut); co
 .fb-rk.s-approved, .fb-rk.s-person { color: #2f9e44; } .fb-rk.s-agent { color: #7c3aed; } .fb-rk.s-unknown, .fb-rk.s-refuted { color: #b91c1c; } .fb-rk.s-corrected, .fb-rk.s-unverifiable { color: var(--rk-dim); }
 .fb-rk-tally { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 4px 10px 6px; font-size: var(--fs-small); border-bottom: 1px solid var(--rk-line); }
 .fb-rk-tally .bad { color: #b91c1c; font-weight: 600; } .fb-rk-tally .s-agent { color: #7c3aed; } .fb-rk-tally .s-approved { color: #2f9e44; }
+
+/* jobboard ↔ note (NoteLinks): a job or a note named in written text, live */
+.fb-ref { font: inherit; padding: 0 2px; border: 0; background: none; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.fb-ref.job { font-family: var(--font-mono); color: var(--rk-ink, var(--dock-text-primary)); text-decoration-style: dotted; }
+.fb-ref.note { color: var(--dock-info-text, #2563eb); text-align: left; }

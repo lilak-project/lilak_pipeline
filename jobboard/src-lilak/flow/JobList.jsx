@@ -8,6 +8,7 @@
 import { useRef, useState } from 'react'
 import { tr } from 'lilak-ui/i18n.jsx'
 import { listGraph, bundleRows, bundleName, jobNumbers } from './graph.js'
+import { jobHash, jobMatches } from './find.js'
 import * as data from './data.js'
 
 const MIN = 220
@@ -47,7 +48,7 @@ function Lines({ i, to = i, through = false, trunks, rowOf, anchor, GW }) {
   )
 }
 
-export default function JobList({ tasks, anchor, stateOf, onOpen, onEvidence, evOpen }) {
+export default function JobList({ tasks, anchor, stateOf, onOpen, onEvidence, evOpen, query = '' }) {
   const [open, setOpen] = useState(data.listOpen)
   const [width, setWidth] = useState(data.listWidth)
   const [unfolded, setUnfolded] = useState(() => new Set())
@@ -56,7 +57,8 @@ export default function JobList({ tasks, anchor, stateOf, onOpen, onEvidence, ev
 
   // Numbers follow submission (stable as new jobs come); the list shows the newest first.
   const no = jobNumbers(tasks)
-  const listed = (tasks || []).filter((t) => no.has(t.id)).sort((a, b) => no.get(b.id) - no.get(a.id))
+  // The find box (the frame's, at the foot) narrows the list: a job's words, or its short id (::326bbd).
+  const listed = (tasks || []).filter((t) => no.has(t.id) && jobMatches(t, query)).sort((a, b) => no.get(b.id) - no.get(a.id))
   // Lines from each parent to its children (inputs); a failed job's retry is moved beside it.
   const { rows, trunks, more, outside } = listGraph(listed, LANES)
   // only the lanes in use: no empty column when the list has few or no lines
@@ -73,6 +75,8 @@ export default function JobList({ tasks, anchor, stateOf, onOpen, onEvidence, ev
       <div key={t.id} role="button" tabIndex={0} className={`fb-list-row${t.id === anchor ? ' on' : ''}${inBundle ? ' fb-list-in' : ''}`}
         title={t.record?.goal || t.record?.title || undefined}
         onClick={() => onOpen(t.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(t.id) } }}>
+        {/* its short id first (what a note writes as ::<6hex>), then its number */}
+        <span className="fb-list-hash" title={tr('job_no', no.get(t.id))}>::{jobHash(t)}</span>
         <span className="fb-list-no">{no.get(t.id)}</span>
         {GW > 0 && <Lines i={i} trunks={trunks} rowOf={rowOf} anchor={anchor} GW={GW} />}
         {/* the state is the name's colour: green done, red failed, blue running, grey waiting */}

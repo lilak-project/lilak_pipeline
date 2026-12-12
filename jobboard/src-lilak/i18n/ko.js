@@ -40,5 +40,5 @@ export default {
   jb_f_report: "요약·보고서",
   jb_f_briefing: "브리핑·제안",
   jb_need_title: "제목을 적어 주세요.",
-  jb_find_hint: "제목·레시피·런·라벨로 찾기",
+  jb_find_hint: "제목·레시피·런·라벨, 또는 ::326bbd로 찾기",
 }

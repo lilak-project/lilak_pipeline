@@ -193,6 +193,12 @@ export default function App({ api }) {
     setFocus(f)
     if (f.kind === 'task' && !e.target.closest('[data-keep]')) { setPicking(false); center(f.id) }
   }
+  // A job named in written text (::<6hex>, NoteLinks) opens as a row of the list does.
+  useEffect(() => {
+    const on = (e) => { const id = e.detail; if (!id) return; if (live && !ix.byId.has(id)) setFrozen(live); setEvLog(false); setFocus({ kind: 'task', id }); go({ t: id }, true) }
+    window.addEventListener('jb-open-job', on)
+    return () => window.removeEventListener('jb-open-job', on)
+  })
   const onContextMenu = (e) => {
     const lp = lpRef.current
     if (lp.timer) { clearTimeout(lp.timer); lp.timer = null; lp.fired = true } // Android's own long press got here first
@@ -340,7 +346,7 @@ export default function App({ api }) {
   const body = (
     <div className={`fb-split${wideNow ? ' wide' : ''}`}>
       {/* narrow: one card wide (the flow scrolls past it), with the padding and the border; wide: the whole tab */}
-      {!FLOW && <JobList tasks={live} anchor={anchor} stateOf={stateOf}
+      {!FLOW && <JobList tasks={live} anchor={anchor} stateOf={stateOf} query={api?.query || ''}
         evOpen={evLog} onEvidence={() => setEvLog(!evLog)}
         onOpen={(id) => { if (live && !ix.byId.has(id)) setFrozen(live); setEvLog(false); setFocus({ kind: 'task', id }); go({ t: id }, true) }} />}
       {FLOW && <section className="fb-chart" style={{ width: wideNow ? '100%' : dims.w + 28 + (fits ? 2 : 18) }}>

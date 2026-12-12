@@ -21,6 +21,10 @@ import Evidence, { useEvidenceKeys } from './Evidence.jsx'
 import { checkReport, MARK } from './reportcheck.js'
 import Icon from 'lilak-ui/icons.jsx'
 import { isJobParam } from './graph.js'
+import { jobHash } from './find.js'
+import { LinkedText, NotesOfJob, stepPicture } from './NoteLinks.jsx'
+import { jobFileMarkdown } from './notelinks.js'
+import { PORTAL_BASE } from 'racklist/portal.js'
 
 export const TABS = ['history', 'decision', 'progress', 'results', 'briefing']
 
@@ -46,9 +50,11 @@ function Item({ kind, id, label, value, more, mono, text }) {
 }
 
 /** Written text (goal, report…): kept as written, or a quiet "not yet". */
+// ::<6hex> moves to that job, a note's title opens it (NoteLinks): the jobs Detail is drawn with.
+let shownJobs = []
 const Text = ({ task, k, label, value }) => (
   <Item kind="field" id={`${task.id}:${k}`} label={label} text
-    value={String(value || '').trim() || <span className="fb-muted">{tr('unwritten')}</span>} />
+    value={String(value || '').trim() ? <LinkedText text={value} allJobs={shownJobs} /> : <span className="fb-muted">{tr('unwritten')}</span>} />
 )
 
 /** A row with nothing to show yet: the same title | value line, the value quiet. */
@@ -202,12 +208,12 @@ function Picture({ jobId, name, no, note, comments, onComment }) {
   }, [jobId, name])
   return (
     <figure className="fb-pic">
-      {url ? <img src={url} alt={name} title={tr('pic_zoom')} style={{ cursor: 'zoom-in' }} onClick={() => big.current?.showModal()} /> : <div className="fb-muted fb-pad">{url === '' ? tr('live_failed', name) : tr('live_loading')}</div>}
-      <figcaption className="mono"><span className="fb-fig-name"><span className="fb-fig-no" aria-label={tr('fig_no', no)}>{tr('fig_no', no)}</span>{name}</span>{url && <a className="fb-ic-btn fb-dl" href={url} download={name} data-tip={tr('file_download')} aria-label={tr('file_download')}><Icon name="download" size={15} /></a>}</figcaption>
+      {url ? <img src={url} alt={name} title={tr('pic_zoom')} style={{ cursor: 'zoom-in' }} onClick={() => { big.current?.showModal(); big.current?.focus() }} /> : <div className="fb-muted fb-pad">{url === '' ? tr('live_failed', name) : tr('live_loading')}</div>}
+      <figcaption className="mono"><span className="fb-fig-name"><span className="fb-fig-no" aria-label={tr('fig_no', no)}>{tr('fig_no', no)}</span>{name}</span>{url && <a className="fb-ic-btn fb-dl" href={url} download={name} data-tip={tr('file_download')} aria-label={tr('file_download')}><Icon name="download" size={15} /></a>}{url && <button type="button" className="fb-ic-btn fb-dl" data-tip={tr('nl_copy_md')} aria-label={tr('nl_copy_md')} onClick={() => copyMd(jobId, name)}><Icon name="copy" size={15} /></button>}</figcaption>
       {url && (
-        <dialog ref={big} className="fb-bigpic" data-nofocus aria-label={name} onClick={() => big.current?.close()}>
+        <dialog ref={big} className="fb-bigpic" data-nofocus tabIndex={-1} aria-label={name} onClick={() => big.current?.close()} onKeyDown={stepPicture}>
           <img src={url} alt={name} />
-          <div className="fb-bigpic-name mono">{name}</div>
+          <div className="fb-bigpic-name mono">{tr('fig_no', no)} {name}</div>
         </dialog>
       )}
       <FileNote text={note} picture />
@@ -223,6 +229,9 @@ function tipIfCut(e) {
   if (cut && cut.scrollWidth > cut.clientWidth) { box.dataset.tip = cut.textContent; box.classList.add('fb-tip-slow') }
   else { delete box.dataset.tip }
 }
+
+// A job's file shown in a note without copying it: the line a note writes, `![](its address here)`.
+const copyMd = (jobId, name) => navigator.clipboard?.writeText(jobFileMarkdown(PORTAL_BASE, jobId, name)).catch(() => {})
 
 // download: saved under its own name; otherwise opened in a new tab.
 const openFile = async (jobId, name, download = false) => {
@@ -339,8 +348,9 @@ function Report({ task }) {
   const draw = (s) => {
     const out = []
     let at = 0
-    for (const m of s.matchAll(MARK)) { out.push(s.slice(at, m.index), chip(m[1], m.index)); at = m.index + m[0].length }
-    out.push(s.slice(at))
+    const words = (x, k) => <LinkedText key={`t${k}`} text={x} allJobs={shownJobs} />
+    for (const m of s.matchAll(MARK)) { out.push(words(s.slice(at, m.index), at), chip(m[1], m.index)); at = m.index + m[0].length }
+    out.push(words(s.slice(at), at))
     return out
   }
   return (
@@ -355,6 +365,7 @@ function Report({ task }) {
 }
 
 export default function Detail({ task, ix, tab, setTab, name, stateOf, evaluations, mine, actions, no, tainted, review, toConfirm = [], allJobs = [], evidenceLog = [] }) {
+  shownJobs = allJobs
   const [draft, setDraft] = useState('')
   const [verdict, setVerdict] = useState('')   // good | bad | unsure, or none
   const [rootOpen, setRootOpen] = useState('')  // the .root file drawn open
@@ -467,6 +478,7 @@ export default function Detail({ task, ix, tab, setTab, name, stateOf, evaluatio
                   <button type="button" className="fb-ic-btn" aria-pressed={talkOpen === f} data-tip={tr('fc_open')} aria-label={tr('fc_open')}
                     onClick={() => setTalkOpen(talkOpen === f ? '' : f)}><Icon name="chats" size={15} />{talk.length > 0 && <span className="fb-ic-n">{talk.length}</span>}</button>
                   <button type="button" className="fb-ic-btn" data-tip={tr('file_open')} aria-label={tr('file_open')} onClick={() => openFile(jobId, f)}><Icon name="link" size={15} /></button>
+                  <button type="button" className="fb-ic-btn" data-tip={tr('nl_copy_md')} aria-label={tr('nl_copy_md')} onClick={() => copyMd(jobId, f)}><Icon name="copy" size={15} /></button>
                   <button type="button" className="fb-ic-btn" data-tip={tr('file_download')} aria-label={tr('file_download')} onClick={() => openFile(jobId, f, true)}><Icon name="download" size={15} /></button>
                 </span>
                 <span className="fb-file-name mono" onMouseEnter={tipIfCut}><span className="fb-file-cut">{f}</span></span>
@@ -478,6 +490,8 @@ export default function Detail({ task, ix, tab, setTab, name, stateOf, evaluatio
             </div>
           )
         })}
+        {/* the notes that write this job (::<6hex>) and the pictures they tag #job/<6hex>/NN, shown from note */}
+        <NotesOfJob task={task} />
         <div className="fb-sub">{tr('f_usedby')}</div>
         {kids.length ? kids.map((id) => <TaskRow key={id} id={id} name={name} stateOf={stateOf} label={tr('f_usedby')} />)
           : <Note label={tr('f_usedby')}>{tr('unused')}</Note>}
@@ -511,6 +525,8 @@ export default function Detail({ task, ix, tab, setTab, name, stateOf, evaluatio
     <div className="fb-detail">
       <div className="fb-detail-head" data-nofocus>
         <span className={`fb-lamp s-${state}`} aria-hidden="true" />
+        {/* its short id first, as a note points at it (::<6hex>) */}
+        <span className="fb-detail-hash" title={`#job/${jobHash(task)}`}>::{jobHash(task)}</span>
         <span className="fb-detail-title">{r.title || name(task.id)}</span>
         {no && <span className="fb-detail-no" title={tr('job_no_hint')}>{tr('job_no', no)}</span>}
         {/* its own tag (#job/<6hex>, what a note writes as ::<6hex>) first, then the projects and people's tags */}

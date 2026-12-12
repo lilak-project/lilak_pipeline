@@ -9,7 +9,8 @@
  */
 import './strings.js'
 import { tr } from 'lilak-ui/i18n.jsx'
-import { portalUser } from 'racklist'
+import { portalUser, itemSearch } from 'racklist'
+import { hashQuery, jobHash } from './flow/find.js'
 
 const pad = (n) => String(n).padStart(2, '0')
 const today = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -26,6 +27,14 @@ const fromJobrun = (r) => !!r?.jobId
 // jobrun names a job's parents only through a `job` parameter (a jobrun id); otherwise its inputs are people's.
 const parentsFromJobrun = (r) => Object.values(r?.paramValues || {}).some((v) => /^\d{8}-\d{6}-[0-9a-f]{6}$/.test(String(v)))
 
+// The frame's own search over the fields, for everything the short id does not answer (kept per doc).
+const _words = new WeakMap()
+const wordsOf = ({ def, doc, ...extra }) => {
+  const key = doc || _words
+  if (!_words.has(key)) _words.set(key, itemSearch({ ...def, item: { ...def.item, search: undefined } }, doc, extra))
+  return _words.get(key)
+}
+
 export default {
   name: 'jobboard', title: tr('jb_title'), unit: tr('jb_unit'), key: 'jb',
   item: {
@@ -34,6 +43,12 @@ export default {
     order: { k: 'date', dir: -1 },
     tie: () => (a, b) => stamp(b).localeCompare(stamp(a)),
     findHint: tr('jb_find_hint'),
+    // ::326bbd, #326bbd or 326bbd finds the job by its short id; anything else, the fields as always.
+    search: (r, q, ctx) => {
+      const h = hashQuery(q)
+      if (h && jobHash({ record: r }).endsWith(h)) return true
+      return wordsOf(ctx)(r, q)
+    },
     // A job is jobrun's: no copy of one, and one from jobrun is not deleted here — the next
     // pull would bring it back.
     clone: false,

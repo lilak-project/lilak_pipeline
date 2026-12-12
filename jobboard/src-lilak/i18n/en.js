@@ -40,5 +40,5 @@ export default {
   jb_f_report: "summary / report",
   jb_f_briefing: "briefing / suggestions",
   jb_need_title: "A title, please.",
-  jb_find_hint: "find by title, recipe, run or label",
+  jb_find_hint: "find by title, recipe, run, label or ::326bbd",
 }

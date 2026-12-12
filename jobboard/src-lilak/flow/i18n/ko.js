@@ -1,4 +1,5 @@
 export default {
+  nl_notes: '이 잡을 쓴 노트', nl_note: '노트', nl_none: (h) => `${h}를 쓴 노트가 아직 없습니다.`, nl_figures: (n) => `노트의 그림 ${n}`, nl_open_note: '노트에서 열기', nl_copy_md: '노트에 넣을 줄 복사 (![](주소) — 복사 없이 이 파일을 보여 줌)',
   list_fold: '리스트 접기', list_open: '리스트 펼치기', list_width: '리스트 너비',
   list_count: (n) => `잡 ${n}개`,
   tab_flow: 'flow',

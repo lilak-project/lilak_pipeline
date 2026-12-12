@@ -1,4 +1,5 @@
 export default {
+  nl_notes: 'notes that use this job', nl_note: 'note', nl_none: (h) => `No note writes ${h} yet.`, nl_figures: (n) => `pictures in notes ${n}`, nl_open_note: 'Open in note', nl_copy_md: 'Copy the line for a note (![](address) — shows this file without copying it)',
   list_fold: 'Fold the list', list_open: 'Open the list', list_width: 'List width',
   list_count: (n) => `${n} job${n === 1 ? '' : 's'}`,
   tab_flow: 'flow',
