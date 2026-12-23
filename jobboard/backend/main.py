@@ -6,7 +6,7 @@ re-run with --sync after changing them there rather than editing this.
 By hand since: the flow board tab's keys (evaluations, approval, prefs, pins),
 where each person is looking, /api/focus (flow_api.py), approvals (approval_api.py), and one job's log,
 files and recipe from its jobrun (jobrun_api.py), and a job's change history
-(history_api.py).
+(history_api.py), and the aims jobs are tries at (aims_api.py).
 
 The document is stored whole and versioned; a save edited from an older version
 is refused with 409. Every save keeps what it replaces (keep_days).
@@ -16,6 +16,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
+import aims_api
 import approval_api
 import evidence_api
 import flow_api
@@ -28,7 +29,7 @@ DATA = Path(os.environ.get("JOBBOARD_DATA_DIR", "./data"))
 PROJECT = os.environ.get("PORTAL_PROJECT", "")
 DIST = Path(os.environ.get("JOBBOARD_DIST_DIR", "./dist"))
 
-DOC = Document(DATA / "data.json", keys=("jobs", "evaluations", "approval", "evidence_log", "prefs", "pins", "settings"), keep_days=30)
+DOC = Document(DATA / "data.json", keys=("jobs", "aims", "evaluations", "approval", "evidence_log", "prefs", "pins", "settings"), keep_days=30)
 
 app = FastAPI(title="jobboard")
 DOC.mount(app, project=PROJECT)
@@ -38,6 +39,7 @@ jobrun_api.mount(app, DOC)
 history_api.mount(app, DOC)
 approval_api.mount(app, DOC)
 evidence_api.mount(app, DOC)
+aims_api.mount(app, DOC)
 
 # Must stay last: the catch-all would shadow /api/*.
 mount_spa(app, DIST, name="jobboard")

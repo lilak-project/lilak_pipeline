@@ -18,6 +18,7 @@ import { createPortal } from 'react-dom'
 import { tr } from 'lilak-ui/i18n.jsx'
 import { PORTAL_PROJECT, PORTAL_SERVICE } from 'racklist/portal.js'
 import './strings.js'
+import { aimsOf } from './aims.js'
 import { indexTasks, view as buildView, branches, differing, neighbour, spineThrough, jobNumbers } from './graph.js'
 import { modulesLayout } from './rackLayout.js'
 import * as data from './data.js'
@@ -50,6 +51,7 @@ function writeUrl(n, push) {
 
 export default function App({ api }) {
   const [live, setLive] = useState(null)        // jobs as they are now
+  const [aims, setAims] = useState([])          // what the jobs are tries at
   const [frozen, setFrozen] = useState(null)    // the jobs the drawing is made of; moves only on a user action
   const [sync, setSync] = useState({ ok: true, at: null })
   const [own, setOwn] = useState({ evaluations: [], prefs: [], pins: [], me: '' })
@@ -73,7 +75,7 @@ export default function App({ api }) {
   useEffect(() => {
     let alive = true
     const pull = () => data.loadTasks()
-      .then((tasks) => { if (!alive) return; setLive(tasks); setFrozen((f) => f || tasks); setSync({ ok: true, at: new Date() }) })
+      .then(({ tasks, aims: a }) => { if (!alive) return; setLive(tasks); setAims(a); setFrozen((f) => f || tasks); setSync({ ok: true, at: new Date() }) })
       .catch(() => { if (alive) setSync((s) => ({ ...s, ok: false })) })
     pull()
     const t = setInterval(pull, 30000)
@@ -109,6 +111,7 @@ export default function App({ api }) {
   const review = useMemo(() => needsReview(liveIx), [liveIx])
   const liveById = useMemo(() => new Map((boardLive || []).map((t) => [t.id, t])), [boardLive])
   const taintCtx = useMemo(() => ({ taint, review, live: liveById }), [taint, review, liveById])
+  const aimOf = useMemo(() => aimsOf(live, aims), [live, aims])
   const stateOf = useCallback((id) => liveById.get(id)?.state ?? ix.byId.get(id)?.state, [liveById, ix])
   const mine = useMemo(() => own.prefs.find((p) => p.id === own.me) || null, [own])
   const pins = useMemo(() => ({ mine: mine?.pins || [], shared: own.pins.filter((p) => !p.removed) }), [mine, own.pins])
@@ -263,7 +266,11 @@ export default function App({ api }) {
   }
   const now = () => new Date().toISOString()
   const actions = {
-    reload: () => data.loadTasks().then(setLive).catch(() => {}),
+    reload: () => data.loadTasks().then(({ tasks, aims: a }) => { setLive(tasks); setAims(a) }).catch(() => {}),
+    // {job, aim | change}: the job's own fields; anything else, the aim's (aims_api.py).
+    saveAim: async ({ job, ...body }) => {
+      try { await (job ? data.putRecord('jobs', { id: job, ...body }, true) : data.putAim(body)); await actions.reload() } catch { flash(tr('save_failed')) }
+    },
     toggleFav: (id) => savePrefs({ favorites: (mine?.favorites || []).includes(id) ? mine.favorites.filter((x) => x !== id) : [...(mine?.favorites || []), id] }),
     setRep: (id) => savePrefs({ rep: mine?.rep === id ? '' : id }),
     pin: (end) => savePrefs({ pins: [...(mine?.pins || []).filter((p) => p.end !== end), { end, at: now() }] }),
@@ -346,7 +353,7 @@ export default function App({ api }) {
   const body = (
     <div className={`fb-split${wideNow ? ' wide' : ''}`}>
       {/* narrow: one card wide (the flow scrolls past it), with the padding and the border; wide: the whole tab */}
-      {!FLOW && <JobList tasks={live} anchor={anchor} stateOf={stateOf} query={api?.query || ''}
+      {!FLOW && <JobList tasks={live} aims={aims} aimOf={aimOf} anchor={anchor} stateOf={stateOf} query={api?.query || ''}
         evOpen={evLog} onEvidence={() => setEvLog(!evLog)}
         onOpen={(id) => { if (live && !ix.byId.has(id)) setFrozen(live); setEvLog(false); setFocus({ kind: 'task', id }); go({ t: id }, true) }} />}
       {FLOW && <section className="fb-chart" style={{ width: wideNow ? '100%' : dims.w + 28 + (fits ? 2 : 18) }}>
@@ -357,7 +364,7 @@ export default function App({ api }) {
         <section className="fb-info">
           {evLog ? <EvidenceLog log={own.evidenceLog || []} jobs={live || []} onPromote={actions.promoteEvidence} />
             : anchor && <Detail task={liveById.get(anchor) || ix.byId.get(anchor)} ix={ix} tab={nav.tab} setTab={(tab) => go({ tab }, false)}
-              name={name} stateOf={stateOf} evaluations={own.evaluations.filter((x) => x.task === anchor)} mine={mine} actions={actions} allJobs={live || []} evidenceLog={own.evidenceLog || []} no={jobNumbers(live).get(anchor)} tainted={taint.has(anchor)} review={review.has(anchor)} toConfirm={toConfirm} />}
+              name={name} stateOf={stateOf} evaluations={own.evaluations.filter((x) => x.task === anchor)} mine={mine} actions={actions} aims={aims} aimOf={aimOf} allJobs={live || []} evidenceLog={own.evidenceLog || []} no={jobNumbers(live).get(anchor)} tainted={taint.has(anchor)} review={review.has(anchor)} toConfirm={toConfirm} />}
         </section>
       )}
     </div>

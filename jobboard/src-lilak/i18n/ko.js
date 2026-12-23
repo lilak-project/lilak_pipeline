@@ -34,7 +34,7 @@ export default {
   jb_f_output: "출력 경로",
   jb_f_tags: "태그",
   jb_f_note: "메모",
-  jb_f_goal: "목표",
+  jb_f_goal: "이 잡의 목적",
   jb_f_why: "배경",
   jb_f_references: "참고 자료",
   jb_f_report: "요약·보고서",

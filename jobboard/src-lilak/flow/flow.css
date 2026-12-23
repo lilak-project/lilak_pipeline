@@ -346,6 +346,14 @@ button.fb-card .fb-card-plate { padding-left: 8px; background: var(--rk-gut); co
 .fb-list-states > .s-done { color: #2f9e44; } .fb-list-states > .s-failed { color: #b91c1c; }
 .fb-list-states > .s-running { color: #1d4ed8; } .fb-list-states > .s-queued, .fb-list-states > .s-waiting, .fb-list-states > .s-stopped { color: var(--rk-dim); }
 .fb-list-in > .fb-list-no { box-shadow: inset 3px 0 0 var(--rk-edge); }
+/* by aim: the aim's row, the job in use on it, and the line above the jobs with no aim */
+.fb-list-aim > .fb-list-name { flex: 1 1 auto; color: var(--rk-ink); }
+.fb-list-use { flex: none; border: 1px solid var(--rk-edge); padding: 0 5px; background: var(--rk-panel); color: var(--rk-cite-t); font: inherit; font-family: var(--rk-mono); font-size: var(--fs-small); cursor: pointer; }
+.fb-list-rest { padding: 6px 10px; border-bottom: 1px solid var(--rk-line); background: var(--rk-head); color: var(--rk-dim); font-size: var(--fs-small); }
+.fb-aim { border-bottom: 1px solid var(--rk-line); padding: 6px 10px; display: grid; gap: 4px; }
+.fb-aim-f { display: flex; align-items: center; gap: 8px; }
+.fb-aim-f > span:first-child { flex: none; width: 110px; color: var(--rk-dim); font-size: var(--fs-small); }
+.fb-aim-f > input, .fb-aim-f > select { flex: 1; min-width: 0; height: 24px; box-sizing: border-box; padding: 0 6px; font: inherit; border: 1px solid var(--rk-edge); background: var(--rk-panel); color: var(--rk-text); }
 /* Evidence: one line per link — the reference, its place, why — and a line to add one. */
 .fb-ev { border-bottom: 1px solid var(--rk-line); }
 .fb-ev-none { padding: 6px 10px; }

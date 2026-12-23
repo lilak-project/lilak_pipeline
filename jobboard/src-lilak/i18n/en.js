@@ -34,7 +34,7 @@ export default {
   jb_f_output: "output path",
   jb_f_tags: "tags",
   jb_f_note: "note",
-  jb_f_goal: "goal",
+  jb_f_goal: "purpose of this job",
   jb_f_why: "background",
   jb_f_references: "references",
   jb_f_report: "summary / report",

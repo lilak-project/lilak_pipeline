@@ -23,6 +23,8 @@ import Icon from 'lilak-ui/icons.jsx'
 import { isJobParam } from './graph.js'
 import { jobHash } from './find.js'
 import { LinkedText, NotesOfJob, stepPicture } from './NoteLinks.jsx'
+import { tryName } from './aims.js'
+import Aim, { aimState } from './Aim.jsx'
 import { jobFileMarkdown } from './notelinks.js'
 import { PORTAL_BASE } from 'racklist/portal.js'
 
@@ -367,7 +369,7 @@ function Report({ task }) {
   )
 }
 
-export default function Detail({ task, ix, tab, setTab, name, stateOf, evaluations, mine, actions, no, tainted, review, toConfirm = [], allJobs = [], evidenceLog = [] }) {
+export default function Detail({ task, ix, tab, setTab, name, stateOf, evaluations, mine, actions, no, tainted, review, toConfirm = [], allJobs = [], evidenceLog = [], aims = [], aimOf = new Map() }) {
   shownJobs = allJobs
   const [draft, setDraft] = useState('')
   const [verdict, setVerdict] = useState('')   // good | bad | unsure, or none
@@ -375,6 +377,7 @@ export default function Detail({ task, ix, tab, setTab, name, stateOf, evaluatio
   const [talkOpen, setTalkOpen] = useState('')  // the file whose comments are open
   const [live, setLive] = useState({ for: null })
   const r = task?.record || {}
+  const aim = aims.find((a) => a.id === aimOf.get(task?.id))
   const state = task ? stateOf(task.id) : ''
   const jobId = r.jobId
   useEffect(() => {
@@ -413,6 +416,7 @@ export default function Detail({ task, ix, tab, setTab, name, stateOf, evaluatio
     ),
     decision: (
       <>
+        <Aim key={task.id} task={task} aims={aims} aimOf={aimOf} onSave={actions.saveAim} onOpen={actions.view} />
         <Item kind="field" id={`${task.id}:people`} label={tr('f_people')} value={people(r, evaluations) || '—'} />
         <Text task={task} k="goal" label={tr('f_goal')} value={r.goal} />
         <Text task={task} k="why" label={tr('f_why')} value={r.why} />
@@ -451,6 +455,8 @@ export default function Detail({ task, ix, tab, setTab, name, stateOf, evaluatio
         <div className="fb-sub">{tr('ap_title')}</div>
         <Approvals task={task} onDone={actions.reload} tainted={tainted} review={review} toConfirm={toConfirm} />
         <div className="fb-sub">{tr('tab_results')}</div>
+        {aim && <Item kind="field" id={`${task.id}:aim`} label={tr('aim_of')} text value={`${aim.current === task.id ? '★ ' : ''}${aim.title} — ${aimState(aim)}${aim.outcome ? `: ${aim.outcome}` : ''}`} />}
+        {r.change && <Text task={task} k="change" label={tr('aim_change')} value={r.change} />}
         <Text task={task} k="goal" label={tr('f_goal')} value={r.goal} />
         <Report task={task} />
         {/* the pictures under a heading of their own, the other files under theirs */}
@@ -530,7 +536,7 @@ export default function Detail({ task, ix, tab, setTab, name, stateOf, evaluatio
         <span className={`fb-lamp s-${state}`} aria-hidden="true" />
         {/* its short id first, as a note points at it (::<6hex>) */}
         <span className="fb-detail-hash" title={`#job/${jobHash(task)}`}>::{jobHash(task)}</span>
-        <span className="fb-detail-title">{r.title || name(task.id)}</span>
+        <span className="fb-detail-title" title={r.title}>{task.recipe === 'remote' ? tryName(task) : r.title || name(task.id)}</span>
         {no && <span className="fb-detail-no" title={tr('job_no_hint')}>{tr('job_no', no)}</span>}
         {/* its own tag (#job/<6hex>, what a note writes as ::<6hex>) first, then the projects and people's tags */}
         {[...(r.tags || []).filter((t) => String(t).startsWith('job/')), ...(r.tags || []).filter((t) => !String(t).startsWith('job/'))]

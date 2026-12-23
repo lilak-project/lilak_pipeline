@@ -40,10 +40,11 @@ const send = (method, path, body) => fetch(PORTAL_BASE + path, {
   method, headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify(body),
 }).then(json)
 
+/** Every job, and the aims they are tries at (aims.js). */
 export async function loadTasks() {
-  if (DEMO) return SAMPLE
+  if (DEMO) return { tasks: SAMPLE, aims: [] }
   const doc = await fetch(`${PORTAL_BASE}/api/data`, { headers: authHeaders() }).then(json)
-  return (doc.jobs || []).map(fromJobboard)
+  return { tasks: (doc.jobs || []).map(fromJobboard), aims: doc.aims || [] }
 }
 
 /** One job as its jobrun has it now: log end, files, recipe description. */
@@ -92,6 +93,9 @@ export async function putRecord(key, record, exists) {
   return out.record
 }
 
+/** An aim made or changed, and jobs tied to it, in one save (aims_api.py). */
+export const putAim = (body) => send('POST', '/api/aims', body)
+
 export async function removePin(id) {
   if (DEMO) { save(demoKey('pins'), load(demoKey('pins'), []).filter((p) => p.id !== id)); return }
   // A shared pin is stopped, not deleted: the record of who pinned what stays.
@@ -123,6 +127,8 @@ export function sendFocus(payload) {
 
 export const listOpen = () => load(projectKey('jb-flow', 'listOpen'), true)
 export const saveListOpen = (v) => save(projectKey('jb-flow', 'listOpen'), v)
+export const listByAim = () => load(projectKey('jb-flow', 'listByAim'), true)
+export const saveListByAim = (v) => save(projectKey('jb-flow', 'listByAim'), v)
 export const listWidth = () => load(projectKey('jb-flow', 'listWidth'), 380)
 export const saveListWidth = (w) => save(projectKey('jb-flow', 'listWidth'), w)
 export const localFolded = () => new Set(load(projectKey('jb-flow', 'folded'), []))
