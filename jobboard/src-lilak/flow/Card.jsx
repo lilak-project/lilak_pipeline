@@ -5,6 +5,7 @@ import { tr } from 'lilak-ui/i18n.jsx'
 import { useContext } from 'react'
 import { focusAttr } from './focus.js'
 import { approvalOf, TaintContext } from './approval.js'
+import { Ico } from 'racklist/iconbutton.jsx'
 
 /** fold − / +, folded count, inputs not drawn, the name, the differing parameters, ⑂n, ⓘ */
 export function TaskLine({ n, state, tag, name, focused, touch, actions, onInfo, popover, setPopover, dot = true }) {
@@ -12,7 +13,7 @@ export function TaskLine({ n, state, tag, name, focused, touch, actions, onInfo,
     <>
       {n.foldable
         ? <button type="button" className="fb-ic" data-keep aria-pressed={n.folded} aria-label={tr(n.folded ? 'unfold' : 'fold')}
-          title={tr(n.folded ? 'unfold' : 'fold')} onClick={() => actions.fold(n.id)}>{n.folded ? '+' : '−'}</button>
+          title={tr(n.folded ? 'unfold' : 'fold')} onClick={() => actions.fold(n.id)}><Ico name={n.folded ? 'plus' : 'minus'} /></button>
         : <span className="fb-ic-none" aria-hidden="true" />}
       {dot && <span className={`fb-lamp s-${state}`} aria-hidden="true" />}
       <span className="fb-name" title={n.task.record?.title || name}>{n.task.name || n.task.recipe}</span>
@@ -24,7 +25,7 @@ export function TaskLine({ n, state, tag, name, focused, touch, actions, onInfo,
         <button type="button" className={`fb-ic fb-forks${n.forksBad ? ' bad' : ''}`} data-keep aria-expanded={popover === n.id}
           title={tr('forks', n.forks)} onClick={() => setPopover(popover === n.id ? null : n.id)}>⑂{n.forks}</button>
       )}
-      {touch && focused && <button type="button" className="fb-ic" data-keep aria-label={tr('info')} onClick={() => onInfo(n.id)}>ⓘ</button>}
+      {touch && focused && <button type="button" className="fb-ic" data-keep aria-label={tr('info')} onClick={() => onInfo(n.id)}><Ico name="info" /></button>}
     </>
   )
 }
@@ -70,15 +71,15 @@ export function Approval({ rec, id }) {
   const { taint, review, live } = useContext(TaintContext)
   const a = approvalOf(live.get(id)?.record || rec)
   const mark = a.approved ? (a.confirmed
-    ? <span className="fb-ok person" title={tr('ap_by_person')}>✓</span>
-    : <span className="fb-ok agent" title={tr('ap_by_agent', a.by)}>✓A</span>)
+    ? <span className="fb-ok person" title={tr('ap_by_person')}><Ico name="check" /></span>
+    : <span className="fb-ok agent" title={tr('ap_by_agent', a.by)}><Ico name="check" />A</span>)
     : a.requested ? <span className="fb-ok asked" title={tr('ap_requested')}>?</span> : null
   const inherited = !(a.approved && !a.confirmed) && taint.has(id)
   return (
     <>
       {mark}
       {inherited && <span className="fb-ok tainted" title={tr('ap_tainted')}>A</span>}
-      {review.has(id) && <span className="fb-ok review" title={tr('ap_review')}>↻</span>}
+      {review.has(id) && <span className="fb-ok review" title={tr('ap_review')}><Ico name="arrow-clockwise" /></span>}
     </>
   )
 }

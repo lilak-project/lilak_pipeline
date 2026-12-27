@@ -78,8 +78,10 @@ export default function App({ api }) {
       .then(({ tasks, aims: a }) => { if (!alive) return; setLive(tasks); setAims(a); setFrozen((f) => f || tasks); setSync({ ok: true, at: new Date() }) })
       .catch(() => { if (alive) setSync((s) => ({ ...s, ok: false })) })
     pull()
-    const t = setInterval(pull, 30000)
-    return () => { alive = false; clearInterval(t) }
+    const seen = () => { if (!document.hidden) pull() }        // at once when back in sight
+    const t = setInterval(seen, 30000)
+    document.addEventListener('visibilitychange', seen)
+    return () => { alive = false; clearInterval(t); document.removeEventListener('visibilitychange', seen) }
   }, [])
   const refreshOwn = useCallback(() => data.loadOwn().then(setOwn).catch(() => {}), [])
   useEffect(() => { refreshOwn() }, [refreshOwn])

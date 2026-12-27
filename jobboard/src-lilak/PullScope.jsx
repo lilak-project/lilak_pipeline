@@ -6,7 +6,7 @@
  */
 import { useEffect, useState } from 'react'
 import { tr } from 'lilak-ui/i18n.jsx'
-import { RackField } from 'racklist'
+import { RackField, SettingCard } from 'racklist'
 import { PORTAL_BASE, authHeaders } from 'racklist/portal.js'
 
 export default function PullScope({ api }) {
@@ -28,21 +28,18 @@ export default function PullScope({ api }) {
   const from = scope?.source === 'settings' ? tr('jb_scope_from_settings')
     : scope?.source === 'set' ? tr('jb_scope_from_set', scope.place) : tr('jb_scope_from_none')
   return (
-    <div className="rl-rec">
-      <RackField label={tr('jb_scope')}>
-        <div className="rl-rows">
-          <span>{scope ? (scope.tags.length ? scope.tags.join(' · ') : tr('jb_scope_nothing')) : '…'}</span>
-          <span className="rl-hint">{from}</span>
-          <div className="rl-mcp-line">
-            <input className="rl-in" value={text} placeholder={tr('jb_scope_ph')} aria-label={tr('jb_scope')}
-              onChange={(e) => setText(e.target.value)} />
-            <button type="button" className="rl-btn" disabled={!list.length || list.join(' ') === (own || []).join(' ')}
-              onClick={() => save(list)}>save</button>
-            <button type="button" className="rl-btn" disabled={!Array.isArray(own)} onClick={() => save(null)}>{tr('jb_scope_use_set')}</button>
-          </div>
-          <span className="rl-hint">{tr('jb_scope_hint')}</span>
-        </div>
+    <SettingCard icon="tray-arrow-down" title={tr('jb_scope')} dirty={list.join(' ') !== (own || []).join(' ')}
+      onSave={() => save(list.length ? list : null)}
+      tools={<button type="button" className="rl-btn" disabled={!Array.isArray(own)} onClick={() => save(null)}>{tr('jb_scope_use_set')}</button>}>
+      <RackField label={tr('jb_scope_now')}>
+        <span>{scope ? (scope.tags.length ? scope.tags.join(' · ') : tr('jb_scope_nothing')) : '…'}</span>
+        <span className="rl-hint">{from}</span>
       </RackField>
-    </div>
+      <RackField label={tr('jb_scope_own')}>
+        <input className="rl-in rl-wide" value={text} placeholder={tr('jb_scope_ph')} aria-label={tr('jb_scope_own')}
+          onChange={(e) => setText(e.target.value)} />
+        <span className="rl-hint">{tr('jb_scope_hint')}</span>
+      </RackField>
+    </SettingCard>
   )
 }

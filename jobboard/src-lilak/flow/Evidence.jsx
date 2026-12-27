@@ -12,9 +12,10 @@
  */
 import { useEffect, useState } from 'react'
 import { tr } from 'lilak-ui/i18n.jsx'
-import Select from 'lilak-ui/components/Select.jsx'
+import Select, { Combo } from 'lilak-ui/components/Select.jsx'
 import { remoteDocOf, linkProject } from 'racklist/portal.js'
 import { place, slug } from '../../../../lilak_rack/reference_manager/src-lilak/paper.js'
+import { RackX } from 'racklist/iconbutton.jsx'
 
 const SVC = 'reference_manager'
 // Only the jobboard set's own reference project (job-references): sets stay independent (user, 2026-11-19).
@@ -123,7 +124,7 @@ export default function Evidence({ task, onSave, jobs = [], log = [], onPromote,
             {e.place && <span className="fb-ev-place">{e.place}</span>}
             <span className="fb-ev-why">{e.why || <span className="fb-muted">{tr('ev_no_why')}</span>}</span>
             <span className="fb-muted fb-ev-by">{[e.by, String(e.at || '').slice(0, 10)].filter(Boolean).join(' · ')}</span>
-            <button type="button" className="fb-ic-btn" data-tip={tr('ev_drop')} aria-label={tr('ev_drop')} onClick={() => drop(i)}>×</button>
+            <RackX title={tr('ev_drop')} onClick={() => drop(i)} />
             {e.placeWas && <span className="fb-muted fb-ev-was" data-tip={tr('ev_was_hint')}>{tr('ev_was', e.placeWas)}</span>}
           </div>
           <div className="fb-ev-axes">
@@ -152,11 +153,8 @@ export default function Evidence({ task, onSave, jobs = [], log = [], onPromote,
         )
       })}
       <form className="fb-ev-add" onSubmit={add}>
-        <input list="fb-ev-refs" value={pick} onChange={(e) => setPick(e.target.value)} placeholder={tr('ev_pick')} aria-label={tr('ev_pick')}
-          className={pick && !chosen ? 'bad' : undefined} />
-        <datalist id="fb-ev-refs">
-          {options.map((r) => <option key={refKey(r.proj, r.id)} value={lineOf(r)} />)}
-        </datalist>
+        <Combo value={pick} onChange={setPick} placeholder={tr('ev_pick')} aria-label={tr('ev_pick')}
+          className={pick && !chosen ? 'bad' : undefined} options={options.map(lineOf)} />
         <input value={at} onChange={(e) => setAt(e.target.value)} placeholder={tr('ev_place')} aria-label={tr('ev_place')}
           data-tip={at && place(at) !== at.trim() ? place(at) : undefined} className="fb-ev-at" />
         <input value={why} onChange={(e) => setWhy(e.target.value)} placeholder={tr('ev_why')} aria-label={tr('ev_why')} className="fb-ev-whyin" />

@@ -14,6 +14,7 @@ import { jobHash, jobMatches } from './find.js'
 import { groupByAim, tryName } from './aims.js'
 import { aimState } from './Aim.jsx'
 import * as data from './data.js'
+import { Ico } from 'racklist/iconbutton.jsx'
 
 const MIN = 220
 const STATES = ['done', 'running', 'queued', 'waiting', 'failed', 'stopped']
@@ -92,7 +93,7 @@ export default function JobList({ tasks, aims = [], aimOf = new Map(), anchor, s
           <span className="fb-list-no">{no.get(t.id)}</span>
           {GW > 0 && <Lines i={i} trunks={trunks} rowOf={rowOf} anchor={anchor} GW={GW} />}
           {/* the state is the name's colour: green done, red failed, blue running, grey waiting */}
-          <span className={`fb-list-name s-${state}`} title={tr(`state_${state}`)}>{used.has(t.id) && '★ '}{tryName(t)}</span>
+          <span className={`fb-list-name s-${state}`} title={tr(`state_${state}`)}>{used.has(t.id) && <><Ico name="star" weight="fill" />{' '}</>}{tryName(t)}</span>
           {outside.get(t.id) > 0 && <span className="fb-list-off" title={tr('list_outside_hint', outside.get(t.id))}>{tr('list_outside', outside.get(t.id))}</span>}
           {more.get(t.id) > 0 && <span className="fb-list-off" title={tr('list_more_hint', more.get(t.id))}>{tr('list_more', more.get(t.id))}</span>}
           <span className="fb-list-at">{t.record?.date?.slice(5) || ''}</span>
@@ -113,7 +114,7 @@ export default function JobList({ tasks, aims = [], aimOf = new Map(), anchor, s
         <div key={x.key} role="button" tabIndex={0} aria-expanded={open} className={`fb-list-row fb-list-bundle${open ? ' open' : ''}`}
           title={tr('list_bundle_hint', x.items.length, x.recipe)}
           onClick={() => flip(x.key)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(x.key) } }}>
-          <span className="fb-list-no">{open ? '▾' : '▸'}</span>
+          <span className="fb-list-no"><Ico name={open ? 'caret-down' : 'caret-right'} /></span>
           {GW > 0 && <Lines i={first} to={open ? first : last} through={open} trunks={trunks} rowOf={rowOf} anchor={anchor} GW={GW} />}
           <span className="fb-list-name">{tr('list_bundle', bundleName(x.items), x.items.length)}</span>
           {!open && tied > 0 && <span className="fb-list-off" title={tr('list_bundle_tied_hint', tied)}>{tr('list_bundle_tied', tied)}</span>}
@@ -140,9 +141,9 @@ export default function JobList({ tasks, aims = [], aimOf = new Map(), anchor, s
       <div key={aim.id} role="button" tabIndex={0} aria-expanded={open} title={[aim.title, aim.done, aim.outcome].filter(Boolean).join('\n')}
         className={`fb-list-row fb-list-bundle fb-list-aim${open ? ' open' : ''}${!open && items.some((t) => t.id === anchor) ? ' on' : ''}`}
         onClick={() => flip(aim.id)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); flip(aim.id) } }}>
-        <span className="fb-list-no">{open ? '▾' : '▸'}</span>
+        <span className="fb-list-no"><Ico name={open ? 'caret-down' : 'caret-right'} /></span>
         <span className="fb-list-name">{aim.title}</span>
-        {cur && <button type="button" className="fb-list-use" title={`::${cur.slice(-6)} · ${tr('aim_current_hint')}`} aria-label={`::${cur.slice(-6)} · ${tr('aim_current_hint')}`} onClick={(e) => { e.stopPropagation(); onOpen(cur) }}>★</button>}
+        {cur && <button type="button" className="fb-list-use" title={`::${cur.slice(-6)} · ${tr('aim_current_hint')}`} aria-label={`::${cur.slice(-6)} · ${tr('aim_current_hint')}`} onClick={(e) => { e.stopPropagation(); onOpen(cur) }}><Ico name="star" weight="fill" /></button>}
         <span className="fb-list-at" title={tr('aim_tries', items.length)}>{`${aimState(aim)} · ${items.length}`}</span>
       </div>,
       ...(open ? rowsOf(items, true) : []),
@@ -164,7 +165,7 @@ export default function JobList({ tasks, aims = [], aimOf = new Map(), anchor, s
   if (!open) {
     return (
       <section className="fb-list folded" data-nofocus>
-        <button type="button" className="fb-list-fold" title={tr('list_open')} aria-label={tr('list_open')} onClick={() => fold(true)}>›</button>
+        <button type="button" className="fb-list-fold" title={tr('list_open')} aria-label={tr('list_open')} onClick={() => fold(true)}><Ico name="caret-right" /></button>
       </section>
     )
   }
@@ -175,7 +176,7 @@ export default function JobList({ tasks, aims = [], aimOf = new Map(), anchor, s
         <div className="fb-bbar-mid" />
         <button type="button" className={`fb-bbar-wide${byAim ? ' on' : ''}`} aria-pressed={byAim} onClick={() => { data.saveListByAim(!byAim); setByAim(!byAim) }} title={tr('list_by_aim_hint')}>{tr('list_by_aim')}</button>
         <button type="button" className={`fb-bbar-wide${evOpen ? ' on' : ''}`} aria-pressed={evOpen} onClick={onEvidence} title={tr('evl_hint')}>{tr('evl_title')}</button>
-        <button type="button" className="fb-bbar-wide" title={tr('list_fold')} aria-label={tr('list_fold')} onClick={() => fold(false)}>‹</button>
+        <button type="button" className="fb-bbar-wide" title={tr('list_fold')} aria-label={tr('list_fold')} onClick={() => fold(false)}><Ico name="caret-left" /></button>
       </div>
       <div className="fb-list-rows">
         {listed.length === 0 && <p className="fb-pick-hint">{tasks ? tr('no_tasks') : tr('loading')}</p>}

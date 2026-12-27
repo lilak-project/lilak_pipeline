@@ -20,6 +20,7 @@ import RootView from './RootView.jsx'
 import Evidence, { useEvidenceKeys } from './Evidence.jsx'
 import { checkReport, MARK } from './reportcheck.js'
 import Icon from 'lilak-ui/icons.jsx'
+import { IC } from 'racklist/iconsize.js'
 import { isJobParam } from './graph.js'
 import { jobHash } from './find.js'
 import { LinkedText, NotesOfJob, stepPicture } from './NoteLinks.jsx'
@@ -27,6 +28,7 @@ import { tryName } from './aims.js'
 import Aim, { aimState } from './Aim.jsx'
 import { jobFileMarkdown } from './notelinks.js'
 import { PORTAL_BASE } from 'racklist/portal.js'
+import { Ico, iconed } from 'racklist/iconbutton.jsx'
 
 export const TABS = ['history', 'decision', 'progress', 'results', 'briefing']
 
@@ -45,7 +47,7 @@ function Item({ kind, id, label, value, more, mono, text }) {
       data-detail={more ? 'item' : undefined}>
       <span className="fb-item-k">{label}</span>
       <span className={`fb-item-v${mono ? ' mono' : ''}${text ? ' text' : ''}`}>{value}</span>
-      {more ? <button type="button" className="fb-more" aria-expanded={open} aria-label={tr('more_info')} onClick={() => setOpen(!open)}>{open ? '▾' : '▸'}</button> : <span />}
+      {more ? <button type="button" className="fb-more" aria-expanded={open} aria-label={tr('more_info')} onClick={() => setOpen(!open)}><Ico name={open ? 'caret-down' : 'caret-right'} /></button> : <span />}
       {open && <div className="fb-item-more">{more}</div>}
     </div>
   )
@@ -211,7 +213,7 @@ function Picture({ jobId, name, no, note, comments, onComment }) {
   return (
     <figure className="fb-pic">
       {url ? <img src={url} alt={name} title={tr('pic_zoom')} style={{ cursor: 'zoom-in' }} onClick={() => { big.current?.showModal(); big.current?.focus() }} /> : <div className="fb-muted fb-pad">{url === '' ? tr('live_failed', name) : tr('live_loading')}</div>}
-      <figcaption className="mono"><span className="fb-fig-name"><span className="fb-fig-no" aria-label={tr('fig_no', no)}>{tr('fig_no', no)}</span>{name}</span>{url && <a className="fb-ic-btn fb-dl" href={url} download={name} data-tip={tr('file_download')} aria-label={tr('file_download')}><Icon name="download" size={15} /></a>}{url && <button type="button" className="fb-ic-btn fb-dl" data-tip={tr('nl_copy_md')} aria-label={tr('nl_copy_md')} onClick={() => copyMd(jobId, name)}><Icon name="copy" size={15} /></button>}</figcaption>
+      <figcaption className="mono"><span className="fb-fig-name"><span className="fb-fig-no" aria-label={tr('fig_no', no)}>{tr('fig_no', no)}</span>{name}</span>{url && <a className="fb-ic-btn fb-dl" href={url} download={name} data-tip={tr('file_download')} aria-label={tr('file_download')}><Icon name="download" size={IC} /></a>}{url && <button type="button" className="fb-ic-btn fb-dl" data-tip={tr('nl_copy_md')} aria-label={tr('nl_copy_md')} onClick={() => copyMd(jobId, name)}><Icon name="copy" size={IC} /></button>}</figcaption>
       {url && (
         <dialog ref={big} className="fb-bigpic" data-nofocus tabIndex={-1} aria-label={name} onClick={() => big.current?.close()} onKeyDown={stepPicture}>
           <img src={url} alt={name} />
@@ -254,7 +256,7 @@ function byLabel(by, requester) {
 
 /** Opens a platform agent's run in the portal (its run list), when the portal knows the message. */
 const openRun = (run) => window.parent?.postMessage({ type: 'lilak:agent-run', id: String(run) }, location.origin)
-const RunLink = ({ run }) => (run ? <button type="button" className="fb-link" onClick={() => openRun(run)}>{tr('ap_run', run)}</button> : null)
+const RunLink = ({ run }) => (run ? <button type="button" className="fb-link" onClick={() => openRun(run)}>{iconed(tr('ap_run', run))}</button> : null)
 
 /** The job's approval now, the buttons, and every approve / cancel / agent request so far (newest first). */
 function Approvals({ task, onDone, tainted, review, toConfirm }) {
@@ -455,7 +457,7 @@ export default function Detail({ task, ix, tab, setTab, name, stateOf, evaluatio
         <div className="fb-sub">{tr('ap_title')}</div>
         <Approvals task={task} onDone={actions.reload} tainted={tainted} review={review} toConfirm={toConfirm} />
         <div className="fb-sub">{tr('tab_results')}</div>
-        {aim && <Item kind="field" id={`${task.id}:aim`} label={tr('aim_of')} text value={`${aim.current === task.id ? '★ ' : ''}${aim.title} — ${aimState(aim)}${aim.outcome ? `: ${aim.outcome}` : ''}`} />}
+        {aim && <Item kind="field" id={`${task.id}:aim`} label={tr('aim_of')} text value={iconed(`${aim.current === task.id ? '★ ' : ''}${aim.title} — ${aimState(aim)}${aim.outcome ? `: ${aim.outcome}` : ''}`)} />}
         {r.change && <Text task={task} k="change" label={tr('aim_change')} value={r.change} />}
         <Text task={task} k="goal" label={tr('f_goal')} value={r.goal} />
         <Report task={task} />
@@ -482,13 +484,13 @@ export default function Detail({ task, ix, tab, setTab, name, stateOf, evaluatio
                 <span className="fb-file-acts">
                   {ROOTFILE.test(f)
                     ? <button type="button" className="fb-ic-btn" aria-pressed={rootOpen === f} data-tip={tr('root_view')} aria-label={tr('root_view')}
-                      onClick={() => setRootOpen(rootOpen === f ? '' : f)}><Icon name="chart-line" size={15} /></button>
+                      onClick={() => setRootOpen(rootOpen === f ? '' : f)}><Icon name="chart-line" size={IC} /></button>
                     : <span className="fb-ic-slot" aria-hidden="true" />}
                   <button type="button" className="fb-ic-btn" aria-pressed={talkOpen === f} data-tip={tr('fc_open')} aria-label={tr('fc_open')}
-                    onClick={() => setTalkOpen(talkOpen === f ? '' : f)}><Icon name="chats" size={15} />{talk.length > 0 && <span className="fb-ic-n">{talk.length}</span>}</button>
-                  <button type="button" className="fb-ic-btn" data-tip={tr('file_open')} aria-label={tr('file_open')} onClick={() => openFile(jobId, f)}><Icon name="link" size={15} /></button>
-                  <button type="button" className="fb-ic-btn" data-tip={tr('nl_copy_md')} aria-label={tr('nl_copy_md')} onClick={() => copyMd(jobId, f)}><Icon name="copy" size={15} /></button>
-                  <button type="button" className="fb-ic-btn" data-tip={tr('file_download')} aria-label={tr('file_download')} onClick={() => openFile(jobId, f, true)}><Icon name="download" size={15} /></button>
+                    onClick={() => setTalkOpen(talkOpen === f ? '' : f)}><Icon name="chats" size={IC} />{talk.length > 0 && <span className="fb-ic-n">{talk.length}</span>}</button>
+                  <button type="button" className="fb-ic-btn" data-tip={tr('file_open')} aria-label={tr('file_open')} onClick={() => openFile(jobId, f)}><Icon name="link" size={IC} /></button>
+                  <button type="button" className="fb-ic-btn" data-tip={tr('nl_copy_md')} aria-label={tr('nl_copy_md')} onClick={() => copyMd(jobId, f)}><Icon name="copy" size={IC} /></button>
+                  <button type="button" className="fb-ic-btn" data-tip={tr('file_download')} aria-label={tr('file_download')} onClick={() => openFile(jobId, f, true)}><Icon name="download" size={IC} /></button>
                 </span>
                 <span className="fb-file-name mono" onMouseEnter={tipIfCut}><span className="fb-file-cut">{f}</span></span>
               </div>
@@ -543,8 +545,8 @@ export default function Detail({ task, ix, tab, setTab, name, stateOf, evaluatio
           .map((t) => <span key={t} className={`fb-detail-tag${String(t).startsWith('job/') ? ' own' : ''}`}>#{t}</span>)}
         <Approval rec={r} id={task.id} />
         <span className="fb-push" />
-        <button type="button" className="fb-barbtn" aria-pressed={fav} onClick={() => actions.toggleFav(task.id)}>{tr(fav ? 'fav_remove' : 'fav_add')}</button>
-        <button type="button" className="fb-barbtn" aria-pressed={rep} onClick={() => actions.setRep(task.id)}>{tr(rep ? 'rep_is' : 'rep_set')}</button>
+        <button type="button" className="fb-barbtn" aria-pressed={fav} onClick={() => actions.toggleFav(task.id)}>{iconed(tr(fav ? 'fav_remove' : 'fav_add'))}</button>
+        <button type="button" className="fb-barbtn" aria-pressed={rep} onClick={() => actions.setRep(task.id)}>{iconed(tr(rep ? 'rep_is' : 'rep_set'))}</button>
       </div>
       <nav className="fb-tabs" data-nofocus>
         {TABS.map((id) => <button key={id} type="button" aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>{tr(`tab_${id}`)}</button>)}

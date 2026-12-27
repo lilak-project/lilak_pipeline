@@ -47,7 +47,13 @@ function useNotesOf(hash) {
   return notes
 }
 
-const openNote = (id) => openInService('note', linkProject('note'), id)
+/** A note opens beside, as an editor tab (the frame's own page takes the message: racklist service.jsx rackOpen);
+ *  ⌘ (Ctrl) pressed with it, over in the note service. */
+const openNote = (id, label, e) => {
+  const at = { svc: 'note', proj: linkProject('note'), id, label }
+  if (e.metaKey || e.ctrlKey) openInService(at.svc, at.proj, id)
+  else window.postMessage({ rackOpen: at }, window.location.origin)
+}
 
 /** Written text with its references live: `::<hash>` moves to that job (the detail's own task link),
  *  `[[title]]` or "title" of an existing note opens it in note. */
@@ -58,7 +64,7 @@ export function LinkedText({ text, allJobs = [] }) {
     // a job: the board opens it, as a row of the list does (App listens for jb-open-job)
     p.t === 'job' ? <button key={i} type="button" className="fb-ref job" title={tr('go_hint')}
       onClick={(e) => { e.stopPropagation(); window.dispatchEvent(new CustomEvent('jb-open-job', { detail: p.id })) }}>{p.v}</button>
-      : p.t === 'note' ? <button key={i} type="button" className="fb-ref note" title={tr('nl_open_note')} onClick={() => openNote(p.id)}>{p.v}</button>
+      : p.t === 'note' ? <button key={i} type="button" className="fb-ref note" title={tr('nl_open_note')} onClick={(e) => openNote(p.id, p.v, e)}>{p.v}</button>
         : <span key={i}>{p.v}</span>
   ))
 }
@@ -78,7 +84,7 @@ export function NotesOfJob({ task }) {
           : notes.map((n) => (
             <div key={n.id} className="fb-item">
               <span className="fb-item-k">{tr('nl_note')}</span>
-              <span className="fb-item-v"><button type="button" className="fb-ref note" onClick={() => openNote(n.id)}>{n.title}</button></span>
+              <span className="fb-item-v"><button type="button" className="fb-ref note" onClick={(e) => openNote(n.id, n.title, e)}>{n.title}</button></span>
               <span />
             </div>
           ))}
@@ -108,7 +114,7 @@ function NoteFigure({ f }) {
     <figure className="fb-pic">
       <img src={src} alt={f.name} loading="lazy" title={tr('pic_zoom')} style={{ cursor: 'zoom-in' }} onClick={() => { big.current?.showModal(); big.current?.focus() }} />
       <figcaption className="mono"><span className="fb-fig-name">{f.n != null && <span className="fb-fig-no">{String(f.n).padStart(2, '0')}</span>}{f.name}</span></figcaption>
-      <div className="fb-file-note">{f.caption ? `${f.caption} · ` : ''}<button type="button" className="fb-ref note" title={tr('nl_open_note')} onClick={() => openNote(f.note.id)}>{f.note.title}</button></div>
+      <div className="fb-file-note">{f.caption ? `${f.caption} · ` : ''}<button type="button" className="fb-ref note" title={tr('nl_open_note')} onClick={(e) => openNote(f.note.id, f.note.title, e)}>{f.note.title}</button></div>
       <dialog ref={big} className="fb-bigpic" data-nofocus tabIndex={-1} aria-label={f.name} onClick={() => big.current?.close()} onKeyDown={stepPicture}>
         <img src={src} alt={f.name} />
         <div className="fb-bigpic-name mono">{f.name}</div>

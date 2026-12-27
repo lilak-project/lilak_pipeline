@@ -1,5 +1,7 @@
 export default {
   jb_scope: "Jobs taken in",
+  jb_scope_now: "Taken in now",
+  jb_scope_own: "Choose here",
   jb_scope_from_set: (p) => `from the share set's project_manager/${p} projects`,
   jb_scope_from_settings: "the list set here",
   jb_scope_from_none: "no share set: no new jobs come in",

@@ -1,5 +1,7 @@
 export default {
   jb_scope: "받을 잡",
+  jb_scope_now: "지금 받는 것",
+  jb_scope_own: "직접 정하기",
   jb_scope_from_set: (p) => `share set의 project_manager/${p} 프로젝트 기준`,
   jb_scope_from_settings: "이 설정에서 정한 목록",
   jb_scope_from_none: "share set이 없어 새 잡을 받지 않습니다",
