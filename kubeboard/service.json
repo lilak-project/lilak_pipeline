@@ -1,0 +1,22 @@
+{
+  "kind": "rack",
+  "mode": "managed",
+  "visibility": 3,
+  "label": "kubeboard",
+  "start": {
+    "cmd": "sh /app/lilak_pipeline/kubeboard/portal-serve.sh {port}",
+    "cwd": "/app/lilak_pipeline/kubeboard",
+    "env": {"KUBEBOARD_CONF": "~/.kubeboard", "KUBEBOARD_OUTPUT_ROOTS": "/data"}
+  },
+  "health": "/api/health",
+  "entry": "/",
+  "url": null,
+  "token": null,
+  "identity": {"accepts_portal_token": true, "link_by": "email"},
+  "capabilities": {"multi_project": true, "import_export": false},
+  "entry_project": "cluster",
+  "autostart": ["cluster"],
+  "icon": "stack",
+  "color": "#3f4a8a",
+  "open": "panel"
+}

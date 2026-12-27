@@ -1,0 +1,16 @@
+/* kubeboard: a job's state, its use, its log. RACK tokens only, and one green (as nptool runner's). */
+.rl { --kb-ok: #15803d; }
+:root[data-lilak-theme="dark"] .rl { --kb-ok: #4ade80; }
+.kb-st { font-weight: 600; }
+.kb-st.running, .kb-st.done { color: var(--kb-ok); }
+.kb-st.failed { color: var(--rk-danger); }
+.kb-st.waiting, .kb-st.starting, .kb-st.suspended, .kb-st.deleted { color: var(--rk-dim); }
+.kb-high { font-weight: 700; color: var(--rk-ink); }
+.kb-low { color: var(--rk-mute); }
+.kb-lost { align-self: center; padding: 0 8px; font-size: var(--rk-fs-sub); white-space: nowrap; }
+.kb-text { padding: 3px 0; white-space: pre-line; overflow-wrap: anywhere; user-select: text; }
+.kb-in { display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0; }
+.kb-cmd, .kb-log { margin: 0; padding: 6px 8px; overflow: auto; background: var(--rk-gut); border: 1px solid var(--rk-edge);
+  font-family: var(--font-mono); font-size: var(--rk-fs-sub); white-space: pre-wrap; overflow-wrap: anywhere; }
+.kb-cmd { max-height: 120px; }
+.kb-log { max-height: 50vh; }

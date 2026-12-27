@@ -1,0 +1,34 @@
+# What kubeboard may do in the cluster: look. Every verb is get/list/watch.
+# nodes/proxy is left out on purpose: its "get" also reaches a kubelet's exec.
+apiVersion: v1
+kind: Namespace
+metadata: {name: kubeboard}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: kubeboard, namespace: kubeboard}
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: kubeboard-read}
+rules:
+  - {apiGroups: [batch], resources: [jobs], verbs: [get, list, watch]}
+  - {apiGroups: [""], resources: [pods, nodes], verbs: [get, list, watch]}
+  - {apiGroups: [""], resources: [pods/log], verbs: [get]}
+  - {apiGroups: [""], resources: [nodes/stats, nodes/metrics], verbs: [get]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: kubeboard-read}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: kubeboard-read}
+subjects: [{kind: ServiceAccount, name: kubeboard, namespace: kubeboard}]
+---
+# A token that does not run out, for a service outside the cluster. Deleting this secret ends it.
+apiVersion: v1
+kind: Secret
+type: kubernetes.io/service-account-token
+metadata:
+  name: kubeboard-token
+  namespace: kubeboard
+  annotations: {kubernetes.io/service-account.name: kubeboard}

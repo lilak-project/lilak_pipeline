@@ -1,0 +1,22 @@
+# Three steps for jobs. None pushes out a job that runs (Never): a higher one only stands earlier in the
+# queue. 0 is what a pod without a class has, so an unmarked job counts as normal.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata: {name: high}
+value: 1000
+preemptionPolicy: Never
+description: before the others; managers only
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata: {name: normal}
+value: 0
+preemptionPolicy: Never
+description: as a job without a class
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata: {name: low}
+value: -1000
+preemptionPolicy: Never
+description: when nothing else waits
