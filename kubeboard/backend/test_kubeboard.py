@@ -192,6 +192,10 @@ person = {"authenticated": True, "role": "user"}
 assert codes() == [401, 401, 401]
 assert codes(**person, username="kim") == [200, 200, 403]                       # a terminal's word for who it is proves nothing
 assert codes(**person, username="lee") == [200, 403, 403] and codes(**person, username="") == [200, 403, 403]
+for sender, sees in (("runboard", 200), ("nptool-runner", 200), ("terminal", 403), ("", 403), ("Runboard", 403)):
+    b.jobs["u-run"]["from"] = sender
+    assert codes(**person, username="kim")[1] == sees and codes(**person, username="lee")[1] == 403, sender
+b.jobs["u-run"]["from"] = "lilak-flow"
 assert codes(authenticated=True, role="manager", username="boss") == [200, 200, 200]
 assert codes(authenticated=True, role="manager", username="boss", via="x") == [200, 403, 403]
 codes(**person, username="lee")

@@ -20,15 +20,15 @@ Unmarked jobs are listed too; these fill the columns the cluster knows nothing o
 
 | on the Job | where | what |
 |---|---|---|
-| `lilak/from` | label (Job and pod template) | who sends it: `lilak-flow`, `nptool-runner`, `terminal` |
-| `lilak/user` | annotation | the portal username. Believed only from `lilak-flow` and `nptool-runner`: from a terminal it is just text |
+| `lilak/from` | label (Job and pod template) | who sends it: `lilak-flow`, `nptool-runner`, `runboard`, `terminal` |
+| `lilak/user` | annotation | the portal username. Believed only from `lilak-flow`, `nptool-runner` and `runboard`, whose backends write the signed-in name: from a terminal it is just text |
 | `lilak/program` | annotation | `LILAK`, `NPTool` … |
 | `lilak/file` | annotation | the parameter file; past runs of the same file tell how long it takes |
 | `lilak/mode` | annotation | `init` or `run`: their times are not mixed |
 | `lilak/input` | annotation | the input file; several, one a line |
 | `lilak/output` | annotation | absolute path of the output, a file or a folder; several, one a line. Only what was written since the job began is counted |
 | `lilak/expected-seconds` | annotation | how long it should take, if known |
-| `lilak/job`, else the label `lilak/flow-run` | annotation | the run's id where it was sent from (jobrun, lilak_flow) |
+| `lilak/job`, else the label `lilak/flow-run` | annotation | the run's id where it was sent from (jobrun, runboard, lilak_flow) |
 | `priorityClassName` | pod template | `high`, `normal`, `low` (`k8s/priority.yaml`). It cannot be changed later. "high" is for managers: the sender checks that, the cluster does not |
 
 When it should end comes from the first that says something: the progress in a LILAK log, `lilak/expected-seconds`,

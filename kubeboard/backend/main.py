@@ -21,7 +21,7 @@ CONF = os.environ.get("KUBEBOARD_CONF", "~/.kubeboard")
 ROOTS = [os.path.realpath(x) for x in os.environ.get("KUBEBOARD_OUTPUT_ROOTS", "/data").split(os.pathsep) if x]
 # `lilak/user` is written by whoever sends the job. These senders are portal services, which write the
 # signed-in account; from anywhere else (a terminal) the name proves nothing.
-PORTAL_SENDERS = {"lilak-flow", "nptool-runner"}
+PORTAL_SENDERS = {"lilak-flow", "nptool-runner", "runboard"}
 PRIVATE = ("command", "log", "pods")
 
 BOARD = Board(DATA, CONF, ROOTS)
