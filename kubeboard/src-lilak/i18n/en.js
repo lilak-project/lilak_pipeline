@@ -6,7 +6,7 @@ export default {
   kb_f_priority: 'priority', kb_f_why: 'why', kb_f_from: 'from', kb_f_program: 'program', kb_f_servers: 'server',
   kb_f_cpu: 'CPU', kb_f_mem: 'memory', kb_f_out: 'output', kb_f_disk: 'disk', kb_f_file: 'parameter file', kb_f_input: 'input file',
   kb_f_output: 'output path', kb_f_job: 'run id', kb_f_started: 'started', kb_f_inside: 'command and log',
-  kb_st_waiting: 'waiting', kb_st_starting: 'starting', kb_st_running: 'running', kb_st_suspended: 'suspended', kb_st_done: 'done', kb_st_failed: 'failed', kb_st_error: 'ended in error', kb_st_deleted: 'deleted',
+  kb_st_waiting: 'waiting', kb_st_starting: 'starting', kb_st_running: 'running', kb_st_suspended: 'suspended', kb_st_done: 'done', kb_st_failed: 'failed', kb_st_error: 'error', kb_st_deleted: 'deleted',
   kb_pri_high: 'high', kb_pri_normal: 'normal', kb_pri_low: 'low',
   kb_by_progress: 'from the progress in its log', kb_by_expected: 'the time given with the job', kb_by_past: 'from past runs of the same file',
   kb_eta_none: 'nothing to tell it by', kb_once: (t) => `about ${t} once it starts`,

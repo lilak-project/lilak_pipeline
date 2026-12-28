@@ -24,7 +24,7 @@ const etaFull = (r) => (etaText(r) ? `${etaText(r)}${r.etaBy ? ` (${tr(`kb_by_${
 
 const fields = [
   f('name', (r) => r.name, { col: { w: 210, min: 110 }, tone: 'ink', full: (r) => `${r.ns} / ${r.name}` }),
-  f('state', st, { by: (r) => RANK[r.state], col: { w: 84, min: 50 },
+  f('state', st, { by: (r) => RANK[r.state], col: { w: 96, min: 50 },
     cell: (r) => <span className={`kb-st ${r.state}`} title={r.why}>{st(r)}</span>,
     full: (r) => [st(r), r.want > 1 && `${r.got}/${r.want}`].filter(Boolean).join(' · ') }),
   f('priority', (r) => tr(`kb_pri_${r.priority}`), { by: (r) => PRI[r.priority], col: { w: 50, min: 40 },

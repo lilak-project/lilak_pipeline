@@ -9,7 +9,7 @@ started, stopped or changed here.
 | jobs | every job, the newest first: its state, priority, when it was given and ended (`~`: should end), server, CPU, memory, output, who gave it, program, and why it waits or failed |
 | servers | the room left on each (what it has, less what the pods on it ask for) and what is in use |
 
-"ended in error" (amber) is a program that ran and gave an error code: what it made may still be good, its log says.
+"error" (amber) is a program that ran and gave an error code: what it made may still be good, its log says.
 "failed" (red) could not start, was killed, or ran out of time.
 
 A line opened (right click) shows the rest: disk read and written, files, command line and the log's end. The command
