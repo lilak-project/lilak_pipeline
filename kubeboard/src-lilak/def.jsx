@@ -1,6 +1,6 @@
 /**
  * kubeboard — the declaration. One record is one Job of the cluster, as the backend read it: it comes up
- * when it is given to the cluster and moves to the past ones when it ends. Nothing is written here.
+ * when it is given to the cluster and stays when it ends, one list for all. Nothing is written here.
  */
 import './strings.js'
 import { registerType } from 'racklist'
@@ -20,28 +20,24 @@ const f = (k, say, { by, full, cell, ...more } = {}) => ({
 const time = (k) => ({ by: (r) => r[k] || '' })
 const num = (g) => ({ by: (r) => g(r) ?? -1 })
 const st = (r) => tr(`kb_st_${r.state}`)
-const now = { when: (t) => t?.id === 'now' }
-const past = { when: (t) => t?.id !== 'now' }
+const etaFull = (r) => (etaText(r) ? `${etaText(r)}${r.etaBy ? ` (${tr(`kb_by_${r.etaBy}`)})` : ''}` : r.expected && isOpen(r) && !r.started ? tr('kb_once', took(0, r.expected * 1000)) : '')
 
 const fields = [
   f('name', (r) => r.name, { col: { w: 210, min: 110 }, tone: 'ink', full: (r) => `${r.ns} / ${r.name}` }),
-  f('state', st, { by: (r) => RANK[r.state], col: { w: 58, min: 50 },
+  f('state', st, { by: (r) => RANK[r.state], col: { w: 84, min: 50 },
     cell: (r) => <span className={`kb-st ${r.state}`} title={r.why}>{st(r)}</span>,
     full: (r) => [st(r), r.want > 1 && `${r.got}/${r.want}`].filter(Boolean).join(' · ') }),
   f('priority', (r) => tr(`kb_pri_${r.priority}`), { by: (r) => PRI[r.priority], col: { w: 50, min: 40 },
     cell: (r) => <span className={`kb-${r.priority}`}>{tr(`kb_pri_${r.priority}`)}</span> }),
   f('created', (r) => clock(r.created), { ...time('created'), col: { w: 108, min: 60 }, tone: 'dim' }),
-  f('eta', etaText, { ...time('eta'), col: { w: 106, min: 60, ...now },
-    cell: (r) => <span title={r.etaBy ? tr(`kb_by_${r.etaBy}`) : tr('kb_eta_none')}>{etaText(r) || '·'}</span>,
-    full: (r) => (etaText(r) ? `${etaText(r)}${r.etaBy ? ` (${tr(`kb_by_${r.etaBy}`)})` : ''}` : r.expected && isOpen(r) && !r.started ? tr('kb_once', took(0, r.expected * 1000)) : '') }),
-  f('ended', (r) => clock(r.ended), { ...time('ended'), col: { w: 108, min: 60, ...past }, tone: 'dim' }),
+  // One not over yet: when it should end, marked ~.
+  f('ended', (r) => (isOpen(r) ? etaText(r) && `~ ${etaText(r)}` : clock(r.ended)), { by: (r) => (isOpen(r) ? r.eta : r.ended) || '', col: { w: 116, min: 60 }, tone: 'dim',
+    cell: (r) => (isOpen(r) ? <span title={r.etaBy ? tr(`kb_by_${r.etaBy}`) : tr('kb_eta_none')}>{etaText(r) ? `~ ${etaText(r)}` : '·'}</span> : clock(r.ended) || '·'),
+    full: (r) => (isOpen(r) ? etaFull(r) && `~ ${etaFull(r)}` : clock(r.ended)) }),
   f('took', (r) => (r.started ? took(r.started, r.ended || new Date()) : ''), {
     by: (r) => (r.started ? new Date(r.ended || Date.now()) - new Date(r.started) : -1), col: { w: 88, min: 50 }, tone: 'dim' }),
-  // One that has no server yet says here what it waits for.
-  f('servers', (r) => r.servers.join(', ') || (isOpen(r) ? whyWaits(r.why) : ''), { col: { w: 124, min: 50 },
-    cell: (r) => (r.servers.length ? r.servers.join(', ') : <span className="rl-hint" title={r.why}>{(isOpen(r) && whyWaits(r.why)) || '·'}</span>),
-    full: (r) => r.servers.join(', ') }),
-  f('cpu', (r) => cores(r.cpu), { ...num((r) => r.cpu), col: { w: 54, min: 40, num: true, ...now },
+  f('servers', (r) => r.servers.join(', '), { col: { w: 124, min: 50 } }),
+  f('cpu', (r) => cores(r.cpu), { ...num((r) => r.cpu), col: { w: 54, min: 40, num: true },
     cell: (r) => <span title={tr('kb_cpu_hint', cores(r.cpuAsked))}>{cores(r.cpu) || '·'}</span>,
     full: (r) => [r.cpu !== null && tr('kb_uses', cores(r.cpu)), r.cpuAsked && tr('kb_asked', cores(r.cpuAsked))].filter(Boolean).join(' · ') }),
   f('mem', (r) => bytes(r.state === 'running' ? r.mem : r.memPeak), { ...num((r) => (r.state === 'running' ? r.mem : r.memPeak)), col: { w: 66, min: 44, num: true },
@@ -53,7 +49,7 @@ const fields = [
   f('program', (r) => r.program || r.image, { col: { w: 100, min: 50 },
     cell: (r) => (r.program ? r.program : <span className="rl-hint" title={tr('kb_image')}>{r.image}</span>),
     full: (r) => [r.program, r.image].filter(Boolean).join(' · ') }),
-  f('why', (r) => (isOpen(r) ? whyWaits(r.why) : r.why), { col: { w: 190, min: 60, ...past }, tone: 'dim', full: (r) => r.why,
+  f('why', (r) => (isOpen(r) ? whyWaits(r.why) : r.why), { col: { w: 190, min: 60 }, tone: 'dim', full: (r) => r.why,
     cell: (r) => <span title={r.why}>{(isOpen(r) ? whyWaits(r.why) : r.why) || '·'}</span> }),
   f('disk', (r) => (r.disk ? tr('kb_disk', bytes(r.disk[0]), bytes(r.disk[1])) : ''), { hint: tr('kb_disk_hint') }),
   f('file', (r) => [r.file, r.mode].filter(Boolean).join(' · ')),
@@ -72,16 +68,10 @@ export default {
   source: { load: loadJobs, save: saveStars },
   trash: false,
   item: {
-    key: 'jobs', noun: tr('kb_noun'), tabId: 'now', label: 'name', tags: false,
+    key: 'jobs', noun: tr('kb_noun'), tabId: 'jobs', allLabel: tr('kb_tab_jobs'), label: 'name', tags: false,
     order: { k: 'created', dir: -1 },
     lock: () => true, clone: false, canAdd: () => false,
     findHint: tr('kb_find'),
-    // The suspended ones have a tab only while there are any: left there, they are neither waiting nor over.
-    tabs: (doc) => [
-      { id: 'now', label: tr('kb_tab_now'), keep: isOpen },
-      { id: 'past', label: tr('kb_tab_past'), keep: (r) => !isOpen(r) && r.state !== 'suspended' },
-      ...(doc?.jobs.some((r) => r.state === 'suspended') ? [{ id: 'held', label: tr('kb_tab_held'), keep: (r) => r.state === 'suspended' }] : []),
-    ],
     fields: [...fields, { k: 'inside', label: tr('kb_f_inside'), type: 'text', store: false, search: false, edit: (p) => <Inside rec={p.rec} /> }],
   },
   classes: [{

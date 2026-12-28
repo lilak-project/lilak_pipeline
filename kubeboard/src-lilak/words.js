@@ -27,7 +27,7 @@ export function bytes(n) {
 export const cores = (n) => (n === null || n === undefined ? '' : n.toFixed(n < 10 ? 1 : 0))
 
 export const isOpen = (r) => ['waiting', 'starting', 'running'].includes(r.state)
-export const RANK = { running: 0, starting: 1, waiting: 2, suspended: 3, failed: 4, deleted: 5, done: 6 }
+export const RANK = { running: 0, starting: 1, waiting: 2, suspended: 3, failed: 4, error: 5, deleted: 6, done: 7 }
 export const PRI = { high: 2, normal: 1, low: 0 }
 
 /** Kubernetes' reason a job has no place, in a few words; what is not known here stays as it said it. */

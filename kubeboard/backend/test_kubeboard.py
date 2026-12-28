@@ -116,6 +116,18 @@ b = main.BOARD
 b.look(NOW)
 j = {i[2:]: r for i, r in b.jobs.items()}
 assert {k: r["state"] for k, r in j.items()} == {"run": "running", "term": "running", "wait": "waiting", "held": "suspended", "done": "done", "bad": "failed"}
+
+# a program's own error code is not the same as one that was killed, could not start, or ran out of time
+def failed(over="FailedIndexes", stop="", **t):
+    p = pod("x", "Failed", container={"terminated": t} if t else None)
+    p["status"].update({"reason": stop} if stop else {})
+    return cluster.state_of(job("x", "x", {"conditions": [{"type": "Failed", "status": "True", "reason": over}]}), [p])[0]
+
+
+assert failed(exitCode=1, reason="Error") == "error"
+assert {failed(exitCode=137, reason="OOMKilled"), failed(exitCode=137, reason="Error"), failed(exitCode=127, reason="Error"),
+        failed(exitCode=128, reason="StartError"), failed("DeadlineExceeded", exitCode=1, reason="Error"),
+        failed(stop="Evicted", exitCode=1, reason="Error"), failed()} == {"failed"}
 r = j["run"]
 assert (r["cpu"], r["mem"], r["disk"], r["outBytes"], r["progress"], r["etaBy"]) == (0.9, 1000, [70, 7], 300, 0.25, "progress"), r
 assert (r["priority"], j["wait"]["priority"], j["term"]["priority"]) == ("high", "low", "normal")

@@ -1,15 +1,16 @@
 # kubeboard
 
 The jobs given to a Kubernetes cluster, as a RACK list: one line a job. It comes up when it is given to the
-cluster, moves to the past ones when it ends, and is kept there for 90 days. It only looks: nothing is
+cluster and is kept for 90 days after it ends. It only looks: nothing is
 started, stopped or changed here.
 
 | tab | what |
 |---|---|
-| now | waiting, starting and running: when it was given and should end, priority, server (or what it waits for), CPU, memory, output, who gave it, program |
-| past | done, failed, and deleted before it ended |
-| suspended | only while there are any |
+| jobs | every job, the newest first: its state, priority, when it was given and ended (`~`: should end), server, CPU, memory, output, who gave it, program, and why it waits or failed |
 | servers | the room left on each (what it has, less what the pods on it ask for) and what is in use |
+
+"ended in error" (amber) is a program that ran and gave an error code: what it made may still be good, its log says.
+"failed" (red) could not start, was killed, or ran out of time.
 
 A line opened (right click) shows the rest: disk read and written, files, command line and the log's end. The command
 line and log are for whoever gave the job and for managers.

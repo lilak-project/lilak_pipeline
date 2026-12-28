@@ -1,9 +1,10 @@
-/* kubeboard: a job's state, its use, its log. RACK tokens only, and one green (as nptool runner's). */
-.rl { --kb-ok: #15803d; }
-:root[data-lilak-theme="dark"] .rl { --kb-ok: #4ade80; }
+/* kubeboard: a job's state, its use, its log. RACK tokens only, one green (as nptool runner's) and one amber. */
+.rl { --kb-ok: #15803d; --kb-err: #b45309; }
+:root[data-lilak-theme="dark"] .rl { --kb-ok: #4ade80; --kb-err: #fbbf24; }
 .kb-st { font-weight: 600; }
 .kb-st.running, .kb-st.done { color: var(--kb-ok); }
 .kb-st.failed { color: var(--rk-danger); }
+.kb-st.error { color: var(--kb-err); }      /* it ran, and ended with an error code */
 .kb-st.waiting, .kb-st.starting, .kb-st.suspended, .kb-st.deleted { color: var(--rk-dim); }
 .kb-high { font-weight: 700; color: var(--rk-ink); }
 .kb-low { color: var(--rk-mute); }

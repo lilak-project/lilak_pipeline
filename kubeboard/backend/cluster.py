@@ -135,20 +135,25 @@ def priority(spec):
 
 
 def state_of(job, pods):
-    """(state, why): why it waits, or how it failed."""
+    """(state, why): why it waits, or how it failed. `error`: the program itself ended with an error code."""
     done = {c["type"]: c for c in job.get("status", {}).get("conditions") or [] if c.get("status") == "True"}
     if "Complete" in done:
         return "done", ""
     if "Failed" in done:
         why = [done["Failed"].get("message") or done["Failed"].get("reason") or ""]
+        ends = []
         for p in pods:
             for c in p.get("status", {}).get("containerStatuses") or []:
                 t = (c.get("state") or {}).get("terminated") or {}
                 if t.get("exitCode"):
+                    ends.append(t.get("reason") == "Error" and t["exitCode"] < 126)
                     # What stopped it from starting is the runtime's own word; a program's last words are its log's.
                     said = hide(t.get("message") or "") if t.get("reason") in ("StartError", "ContainerCannotRun") else ""
                     why.insert(0, f"{t.get('reason') or 'Error'} (exit {t['exitCode']})" + (f": {said}" if said else ""))
-        return "failed", " · ".join(dict.fromkeys(w for w in why if w))
+        # It ran and gave an error code of its own: what it made may be good, its log says. Not one that could not
+        # start (126, 127), was killed (over 128, out of memory) or stopped by the cluster (its time was up, evicted).
+        own = ends and all(ends) and done["Failed"].get("reason") != "DeadlineExceeded" and not any(p.get("status", {}).get("reason") for p in pods)
+        return "error" if own else "failed", " · ".join(dict.fromkeys(w for w in why if w))
     if job["spec"].get("suspend"):
         return "suspended", ""
     phases = [p.get("status", {}).get("phase") for p in pods]
