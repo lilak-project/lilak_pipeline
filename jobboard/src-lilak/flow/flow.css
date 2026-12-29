@@ -159,7 +159,9 @@ button.fb-card .fb-card-plate { padding-left: 8px; background: var(--rk-gut); co
 
 .fb-detail-head { flex: none; display: flex; align-items: center; gap: 8px; height: var(--rk-row); padding: 0 10px;
   background: var(--rk-head); color: var(--rk-ink); border-bottom: 1px solid var(--rk-edge); }
-.fb-detail-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fb-detail-head .fb-barbtn { flex: none; white-space: nowrap; }
+.fb-detail-head .fb-detail-tag { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* narrow: the tags give way before the name */
+.fb-detail-title { flex: 0 0.001 auto; min-width: 10em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* the panel's lines: a section is a band; every row under it is title | value, the
    title on its own tint behind a rule, so the two columns read apart */
 .fb-sub { display: flex; align-items: center; min-height: var(--rk-row); padding: 0 10px; background: var(--rk-head);
@@ -276,7 +278,7 @@ button.fb-card .fb-card-plate { padding-left: 8px; background: var(--rk-gut); co
 .fb-detail-tag.own { color: var(--rk-text); font-family: var(--rk-mono); }
 .fb-file-note { white-space: pre-wrap; color: var(--rk-text); font-family: var(--font-sans); padding: 4px 6px; }
 .fb-file-note.none { color: #b45309; font-size: var(--rk-fs-sub); }
-.fb-pic .fb-file-note { border-top: 1px solid var(--rk-line); }
+.fb-pic .fb-file-note { border-top: 1px solid var(--rk-line); background: var(--rk-panel); }   /* the picture's white is not the words' */
 .fb-file-acts { display: inline-flex; gap: 10px; margin-left: 6px; }
 .fb-fc { border-top: 1px solid var(--rk-line); padding: 4px 6px; display: flex; flex-direction: column; gap: 3px; font-size: var(--rk-fs-sub); background: var(--rk-gut); }
 .fb-fc-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }

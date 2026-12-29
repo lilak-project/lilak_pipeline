@@ -346,7 +346,7 @@ function Report({ task }) {
   const r = task.record || {}
   const keys = useEvidenceKeys(task)
   if (!String(r.report || '').trim()) return <Text task={task} k="report" label={tr('f_report')} value={r.report} />
-  const { rows, counts } = checkReport(r.report, keys)
+  const { counts } = checkReport(r.report, keys)
   const chip = (key, i) => {
     const st = keys.get(key) || 'unknown'
     return <span key={i} className={`fb-rk s-${st}`} data-tip={tr(st === 'unknown' ? 'rk_unknown' : `evs_${st}`)}>
@@ -363,9 +363,7 @@ function Report({ task }) {
   return (
     <>
       <Item kind="field" id={`${task.id}:report`} label={tr('f_report')} text value={
-        <span className="fb-report">{rows.map((row, i) => (
-          <span key={i} className="fb-rs">{draw(row.text)} </span>
-        ))}</span>} />
+        <span className="fb-report">{draw(String(r.report))}</span>} />
       {counts.unknown > 0 && <div className="fb-rk-tally"><span className="bad">{tr('rk_unknown_n', counts.unknown)}</span></div>}
     </>
   )
@@ -538,7 +536,7 @@ export default function Detail({ task, ix, tab, setTab, name, stateOf, evaluatio
         <span className={`fb-lamp s-${state}`} aria-hidden="true" />
         {/* its short id first, as a note points at it (::<6hex>) */}
         <span className="fb-detail-hash" title={`#job/${jobHash(task)}`}>::{jobHash(task)}</span>
-        <span className="fb-detail-title" title={r.title}>{task.recipe === 'remote' ? tryName(task) : r.title || name(task.id)}</span>
+        <span className="fb-detail-title" title={r.title}>{tryName(task) || r.title || name(task.id)}</span>
         {no && <span className="fb-detail-no" title={tr('job_no_hint')}>{tr('job_no', no)}</span>}
         {/* its own tag (#job/<6hex>, what a note writes as ::<6hex>) first, then the projects and people's tags */}
         {[...(r.tags || []).filter((t) => String(t).startsWith('job/')), ...(r.tags || []).filter((t) => !String(t).startsWith('job/'))]
